@@ -833,6 +833,20 @@
     align-items:center;
     margin-bottom:10px;
   }
+  button.gemini{
+    background:linear-gradient(90deg,#3b6fd8,#8a5cd6);
+    color:#fff; border:none; border-radius:10px;
+    padding:11px 16px; margin-top:8px;
+    font-size:14px; font-weight:700; font-family:var(--sans);
+    cursor:pointer; width:100%;
+  }
+  button.gemini:active{ transform:translateY(1px); }
+  .gem-hint{ font-size:12px; color:var(--ink-faint); margin:6px 2px 0; line-height:1.6; }
+  .gem-card ol{ margin:4px 0 10px 20px; padding:0; font-size:13.5px; line-height:1.8; color:var(--ink); }
+  .gem-card .gem-warn{ background:#fff6d6; color:#6b5200; border-radius:8px; padding:8px 10px; font-size:12.5px; margin-bottom:10px; }
+  .gem-card details{ margin-top:8px; font-size:12.5px; color:var(--ink-soft); }
+  .gem-card details pre{ font-size:12px; max-height:280px; overflow:auto; margin-top:6px; }
+  .gem-card .gem-btns{ display:flex; gap:8px; flex-wrap:wrap; }
   .output-card .out-head .style-name{
     font-family:var(--serif);
     font-weight:700;
@@ -987,6 +1001,8 @@
       <div id="tagGroups"></div>
 
       <button class="primary" id="genBtn">產生評語草稿</button>
+      <button class="gemini" id="gemBtn">✨ 交給 Gemini 寫（比較像老師親手寫的）</button>
+      <div class="gem-hint">會把上面選的課程、勾的表現和你的觀察整理好、自動複製，並打開 Gemini；貼上送出就好。</div>
 
       <div id="outputArea"></div>
     </div>
@@ -1024,6 +1040,8 @@
         </div>
 
         <button class="primary" id="genBatchBtn">產生全班評語</button>
+        <button class="gemini" id="gemBatchBtn">✨ 全班交給 Gemini 寫</button>
+        <div class="gem-hint">人數多時會分成幾組（每組 8 位），一組貼一次。</div>
         <div id="batchOutput"></div>
       </div>
     </div>
@@ -1560,10 +1578,44 @@ function renderChapters(){
   });
 }
 
+// 選文法課時，「語言能力亮點」與「待加強」換成該科專屬標籤；課堂參與與特殊亮點維持共用
+const COURSE_TAGS = {
+  grammar: {
+    A: { label:"文法亮點", items:[
+      {id:"ga1", label:"能說出文法規則"},
+      {id:"ga2", label:"能自己判斷用法"},
+      {id:"ga3", label:"練習題正確率高"},
+      {id:"ga4", label:"能用新文法造句"},
+      {id:"ga5", label:"口訣記得很熟"},
+      {id:"a8",  label:"主動用英文回答問題"},
+    ]},
+    C: { label:"文法待加強", items:[
+      {id:"gc1", label:"本週重點還會用錯"},
+      {id:"gc2", label:"規則會背但套用時混淆"},
+      {id:"gc3", label:"容易漏掉小細節"},
+      {id:"gc4", label:"練習時需要較多提示"},
+      {id:"c4",  label:"專注力待加強"},
+      {id:"c6",  label:"表現較上次退步"},
+    ]},
+  },
+};
+function tagsForCourse(){
+  const over = COURSE_TAGS[activeCourse];
+  if(!over) return TAGS;
+  const out = {};
+  Object.entries(TAGS).forEach(([k, g])=>{ out[k] = over[k] ? Object.assign({}, g, over[k]) : g; });
+  return out;
+}
+function visibleTagIds(){
+  const ids = new Set();
+  Object.values(tagsForCourse()).forEach(g=>g.items.forEach(it=>ids.add(it.id)));
+  return ids;
+}
+
 function renderTagGroups(){
   const wrap = document.getElementById("tagGroups");
   wrap.innerHTML = "";
-  Object.entries(TAGS).forEach(([key, group])=>{
+  Object.entries(tagsForCourse()).forEach(([key, group])=>{
     const g = document.createElement("div");
     g.className = "tag-group";
     g.innerHTML = `<div class="tag-group-label"><span class="dot" style="--dot:${group.dot}"></span>${group.label}</div>`;
@@ -1640,6 +1692,7 @@ function buildHighlight(style, name, tagIds){
 const BATCH_STORAGE_KEY = "iee_batch_v1";
 const TAG_LABEL = {};
 Object.values(TAGS).forEach(g=>g.items.forEach(it=>{ TAG_LABEL[it.id] = it.label; }));
+Object.values(COURSE_TAGS).forEach(c=>Object.values(c).forEach(g=>g.items.forEach(it=>{ TAG_LABEL[it.id] = it.label; })));
 
 let batch = { roster: [], baseline: [] };
 
@@ -1666,7 +1719,7 @@ function applyBaseline(){
 
 function renderTagChips(container, selected, onToggle){
   container.innerHTML = "";
-  Object.entries(TAGS).forEach(([key, group])=>{
+  Object.entries(tagsForCourse()).forEach(([key, group])=>{
     const g = document.createElement("div");
     g.className = "tag-group";
     g.innerHTML = `<div class="tag-group-label"><span class="dot" style="--dot:${group.dot}"></span>${group.label}</div>`;
@@ -1698,7 +1751,8 @@ function renderBaselineTags(){
 
 function tagSummary(tags){
   if(!tags.length) return "";
-  return tags.map(t=>TAG_LABEL[t]).filter(Boolean).join("・");
+  const vis = visibleTagIds();
+  return tags.filter(t=>vis.has(t)).map(t=>TAG_LABEL[t]).filter(Boolean).join("・");
 }
 
 function renderRoster(){
@@ -1797,7 +1851,7 @@ function renderBatchOutput(){
         <span class="style-name">${escapeHtml(r.name)}</span>
         <button class="ghost" data-copy>複製</button>
       </div>
-      <pre>${r.text.replace(/【([^】]+)】/g,"<b>【$1】</b>")}</pre>
+      <pre>${escapeHtml(r.text).replace(/【([^】]+)】/g,"<b>【$1】</b>")}</pre>
     `;
     card.querySelector("[data-copy]").onclick = ()=>copyText(r.text);
     area.appendChild(card);
@@ -2167,6 +2221,443 @@ function v2Opening(rawName){
   ]);
 }
 // 各科在評語裡怎麼描述「這週上了什麼」
+// 文法課家長版內容（依課綱改寫，給評語產生器用）
+// key＝書系代碼＋Level＋"."＋該 Level 內的單元序號（與 PREP_DATA.grammar 對應）
+// pt：簡短主題（可嵌入句中）／topic：這週學了什麼／how：課堂怎麼進行／home：在家可以怎麼陪
+// good：亮點片段（不含主詞、不含句尾標點）／slip：待加強片段（同上）
+const GRAMMAR_PARENT = {
+  "A1.0": { pt:"a 和 an 的用法",
+    topic:"冠詞 a、an、the：後面的字是母音開頭就用 an，其他用 a，講特定的東西則用 the",
+    how:"課堂上先在白板用例句帶出規則，再看圖判斷要填 a 還是 an，最後分隊比賽，在白板上接力寫出正確的冠詞",
+    home:"在家可以隨手指一樣東西，請孩子說說看要用 a 還是 an",
+    good:["已經能自己判斷什麼時候要用 an","看到 apple、egg 這類母音開頭的字，很快就反應出要用 an"],
+    slip:"遇到母音開頭的字，偶爾還是會直接寫成 a" },
+  "A1.1": { pt:"單數和複數",
+    topic:"單數和複數：一個用 a 或 an，兩個以上就在名詞後面加 s",
+    how:"課堂上搭配口訣「Singular means 1、Plural means more than 2」看圖判斷，再練習填 a、an 或 s",
+    home:"可以跟孩子玩數數看的遊戲，一個說 a cat，兩個就說 two cats",
+    good:["能分辨一個和很多個時，名詞該怎麼寫","口訣記得很熟，看圖就能判斷要不要加 s"],
+    slip:"數量變多的時候，名詞後面的 s 偶爾會忘記加" },
+  "A1.2": { pt:"形容詞的位置",
+    topic:"形容詞：形容詞要放在名詞前面，而且加上去之後，前面的 a 有時要改成 an",
+    how:"課堂上先帶讀句子、解釋意思，再讓孩子找出名詞，把形容詞放到正確的位置",
+    home:"可以請孩子形容家裡的東西，例如 a big bag、an old chair",
+    good:["知道形容詞要放在名詞前面","連 a bird 變成 an angry bird 這種細節都注意到了"],
+    slip:"加上形容詞之後，前面的 a、an 常常忘了跟著改" },
+  "A2.0": { pt:"主詞代名詞",
+    topic:"主詞代名詞 I、you、he、she、it、we、they 的意思，以及它們固定放在句子最前面",
+    how:"課堂上先用口訣複習每個代名詞的意思，再透過連連看和圈選練習配對",
+    home:"可以指著家人問孩子，爸爸要用 he 還是 she 來代替",
+    good:["每個代名詞代表誰都分得很清楚","能很快找出句子裡該用哪一個代名詞"],
+    slip:"he 和 she 偶爾還會用反" },
+  "A2.1": { pt:"be 動詞 am、is、are",
+    topic:"be 動詞 am、is、are：要看主詞是誰來決定用哪一個",
+    how:"課堂上先讓孩子畫出主詞，再判斷後面該接 am、is 還是 are，最後把句子完整唸一遍",
+    home:"可以請孩子用 I am、You are、He is 各說一句話介紹家人",
+    good:["看到主詞就能選出正確的 be 動詞","am、is、are 的搭配已經很穩定"],
+    slip:"主詞是複數的時候，偶爾還會用成 is" },
+  "A2.2": { pt:"be 動詞的縮寫",
+    topic:"be 動詞的縮寫，例如 I am 變成 I'm、he is 變成 he's",
+    how:"課堂上用「母音被省略」的小故事幫助記憶，再讓孩子判斷句子、自己練習寫縮寫",
+    home:"可以念出 I am、she is，請孩子說出縮寫後的樣子",
+    good:["縮寫的寫法和唸法都掌握得很好","知道縮寫時是哪個字母被省略"],
+    slip:"偶爾會寫出 this's 這種其實不存在的縮寫" },
+  "A3.0": { pt:"否定句",
+    topic:"否定句：在 am、is、are 後面加上 not，表示「不是」",
+    how:"課堂上先示範把 not 放進句子，再讓孩子自己改寫，最後圈出 be 動詞並把句子唸出來",
+    home:"可以說一句話，例如 It is a cat，請孩子改成否定句",
+    good:["能自己把句子改成否定句","知道 not 要放在 be 動詞的後面"],
+    slip:"not 的位置偶爾會放到 be 動詞前面" },
+  "A3.1": { pt:"be 動詞問句",
+    topic:"be 動詞問句：把 am、is、are 移到句子最前面就變成問句，回答時用 you 問要用 I 答",
+    how:"課堂上用「把 be 動詞像踢足球一樣踢到最前面」的方式記憶，再練習改寫問句和回答",
+    home:"可以問孩子 Are you happy?，看看孩子能不能用 Yes, I am. 回答",
+    good:["改寫問句的步驟很熟練","回答時知道用 you 問要用 I 答"],
+    slip:"被問 Are you…? 的時候，回答還會用成 you" },
+  "A3.2": { pt:"方位介系詞",
+    topic:"方位介系詞 in、on、under、behind、next to、between 的用法",
+    how:"課堂上搭配手勢唸口訣認識每個方位詞，再看圖判斷東西的位置並完成填空",
+    home:"可以把玩具放在桌上、桌下，請孩子用英文說出它在哪裡",
+    good:["方位詞搭配手勢記得很熟","看圖就能說出東西在哪個位置"],
+    slip:"on 和 above 這類意思相近的方位詞還會混淆" },
+  "A4.0": { pt:"There is／There are",
+    topic:"There is 和 There are：一個東西用 There is，兩個以上用 There are，問數量則用 How many",
+    how:"課堂上先畫出名詞、判斷數量，再填入 there is 或 there are 並回答問題",
+    home:"可以問孩子房間裡有幾張椅子，請他用 There are… 回答",
+    good:["能依照數量選出 There is 或 There are","How many 的問句回答得很完整"],
+    slip:"問 How many 的時候，後面的名詞常忘記用複數" },
+  "A4.1": { pt:"There is／There are 的問句",
+    topic:"用 Is there 和 Are there 發問，以及怎麼回答 Yes, there is／No, there aren't",
+    how:"課堂上先把直述句改成問句，再圈出問句的前兩個字，判斷該怎麼回答",
+    home:"可以問孩子 Is there a dog in the room?，練習用完整句回答",
+    good:["能把句子改成 Is there 或 Are there 的問句","回答的方式能對應問句"],
+    slip:"回答時偶爾會用 is 問、卻用 are 答" },
+  "A4.2": { pt:"可數和不可數名詞",
+    topic:"可數和不可數名詞：像 water、rice、milk 這類不能加 a 也不能加 s",
+    how:"課堂上先用已學過的單字討論哪些數得出來、哪些數不出來，再練習分類和填空",
+    home:"吃飯時可以問孩子，rice 和 apple 哪一個可以說 a",
+    good:["能分辨哪些名詞可以數、哪些不行","知道 water、milk 前面不能加 a"],
+    slip:"還會說出 a water 這樣的用法" },
+  "A5.0": { pt:"可數和不可數名詞",
+    topic:"可數和不可數名詞的進階練習，把學過的單字分類並找出錯誤",
+    how:"課堂上先複習口訣，再用學過的單字練習分類，最後圈出句子裡的錯誤並訂正",
+    home:"可以跟孩子玩分類遊戲，說一個食物，請他判斷能不能加 a",
+    good:["分類可數和不可數名詞很有把握","能自己找出句子裡用錯的地方"],
+    slip:"不可數名詞偶爾還會加上 s" },
+  "A5.1": { pt:"this、that、these、those",
+    topic:"this、that、these、those：近的用 this、these，遠的用 that、those，一個和很多個也要分清楚",
+    how:"課堂上用中英文口訣搭配手勢記憶，再看圖上箭頭的遠近判斷該用哪一個",
+    home:"可以指著近的和遠的東西，請孩子說出 this 或 that",
+    good:["能依照遠近判斷該用 this 還是 that","單複數的 these、those 也分得很清楚"],
+    slip:"these 和 those 偶爾會用反" },
+  "A5.2": { pt:"There are 和 They are",
+    topic:"There are（那裡有）和 They are（他們是）的差別",
+    how:"課堂上先圈出關鍵字，再判斷該用 there 還是 they，最後完成問答練習",
+    home:"可以念一句話，請孩子判斷是「有」還是「他們是」",
+    good:["能分辨 There are 和 They are 的意思","圈出關鍵字再作答的習慣很好"],
+    slip:"There are 和 They are 還會搞混" },
+  "P1.0": { pt:"主詞的單複數",
+    topic:"主詞的單數和複數：I、he、she、it 是一個人，we、they 是很多人",
+    how:"課堂上搭配手勢唸口訣，再讓孩子圈出主詞、判斷單數或複數，最後解說意思並重讀句子",
+    home:"可以請孩子說說看，we 和 they 各代表幾個人",
+    good:["主詞的單複數分得很清楚","口訣搭配手勢記得很熟"],
+    slip:"you 的單複數還需要多想一下" },
+  "P1.1": { pt:"be 動詞和一般動詞",
+    topic:"be 動詞和一般動詞的差別，以及兩者不能同時出現在同一個句子裡",
+    how:"課堂上用「天生是彼此的敵人」幫助孩子記住規則，再練習找出句子裡的動詞並訂正",
+    home:"可以念一句 I am play ball，請孩子找出哪裡不對",
+    good:["知道 be 動詞和一般動詞不能放在一起","能分辨句子裡的動詞是哪一種"],
+    slip:"偶爾會把 be 動詞和一般動詞放在同一句" },
+  "P1.2": { pt:"第三人稱動詞加 s",
+    topic:"he、she、it 當主詞時，動詞後面要加 s，而 have、do、go 會變成 has、does、goes",
+    how:"課堂上讓孩子扮演小老師，用紅筆幫故事角色訂正句子，練習找出該加 s 的地方",
+    home:"可以請孩子說說家人每天做什麼，例如 Dad goes to work",
+    good:["能自己找出動詞該加 s 的地方","have 變 has 這類特殊變化也記得"],
+    slip:"主詞是 he、she 的時候，動詞的 s 偶爾會漏掉" },
+  "P2.0": { pt:"Do 和 Does 問句",
+    topic:"用 Do 和 Does 發問：he、she、it 用 Does，而且後面的動詞要變回原形",
+    how:"課堂上先畫出主詞，依口訣選出 Do 或 Does，再完成對話中的問句和回答",
+    home:"可以問孩子 Do you like…?、Does Mom like…?，請他回答",
+    good:["能依照主詞選出 Do 或 Does","知道 Does 後面的動詞要變回原形"],
+    slip:"用 Does 發問時，後面的動詞還會多加 s" },
+  "P2.1": { pt:"don't 和 doesn't",
+    topic:"否定句 don't 和 doesn't，以及後面的動詞要變回原形，例如 has 要改回 have",
+    how:"課堂上先畫出主詞，依口訣填入 don't 或 doesn't，再把句子裡的動詞訂正回原形",
+    home:"可以請孩子說一件自己不喜歡的事，例如 I don't like…",
+    good:["don't 和 doesn't 的選擇很正確","記得 doesn't 後面要把 has 改回 have"],
+    slip:"doesn't 後面的動詞偶爾還保留 s" },
+  "P2.2": { pt:"be 動詞和 Do／Does",
+    topic:"be 動詞和 Do／Does 的綜合比較：什麼時候用 Is、Are，什麼時候用 Do、Does",
+    how:"課堂上先畫出主詞和關鍵字，再判斷該用哪一個，綜合練習前兩個單元的規則",
+    home:"可以輪流問 Are you…? 和 Do you…?，讓孩子判斷怎麼回答",
+    good:["能判斷句子該用 be 動詞還是 Do／Does","前兩個單元的口訣能一起運用"],
+    slip:"Is 和 Does 開頭的問句還會混淆" },
+  "P3.0": { pt:"所有格形容詞",
+    topic:"所有格 my、your、his、her、its、our、their 的意思和用法",
+    how:"課堂上用口訣練習，老師唸主詞、孩子接著說出所有格，再完成圈選和填空",
+    home:"可以指著家裡的東西，請孩子說 This is my… 或 This is his…",
+    good:["老師唸主詞就能馬上說出對應的所有格","my、his、her 的用法很清楚"],
+    slip:"she 和 her 這類字還會用錯位置" },
+  "P3.1": { pt:"所有格 's",
+    topic:"名詞所有格：單數加 's，已經是 s 結尾的複數名詞只加撇號",
+    how:"課堂上用「英文不會有 s 二重奏」的故事幫助記憶，再練習寫出所有格並訂正句子",
+    home:"可以請孩子說說看「媽媽的包包」用英文要怎麼說",
+    good:["知道 s 結尾的名詞只要加撇號","所有格的寫法很正確"],
+    slip:"s 結尾的名詞還會多加一個 's" },
+  "P3.2": { pt:"各種 s 的用法",
+    topic:"綜合比較四種 s：複數、所有格、第三人稱動詞和縮寫",
+    how:"課堂上把四種 s 的口訣像春聯一樣寫在白板上，讓孩子邊看邊練習判斷",
+    home:"可以找一句有 s 的句子，請孩子說說這個 s 是哪一種",
+    good:["能分辨句子裡的 s 是哪一種用法","四種 s 的口訣都記得"],
+    slip:"四種 s 的用法放在一起時還會混淆" },
+  "P4.0": { pt:"this、that 和 they are、there are",
+    topic:"比較 th 開頭、容易混淆的字：they are、there are、this、that、these、those",
+    how:"課堂上用對照口訣區分這些字，再完成填空，最後圈出錯誤並訂正",
+    home:"可以念 they are 和 there are，請孩子說出兩者意思的差別",
+    good:["分得清 they are 和 there are 的意思","th 開頭的字都能放在正確的地方"],
+    slip:"they are 和 there are 唸起來很像，還會用錯" },
+  "P4.1": { pt:"can 的用法",
+    topic:"can（會、能夠）：後面接原形動詞，問句時把 can 移到最前面",
+    how:"課堂上先說明 can 的位置，再練習改成問句，最後用 Yes, I can／No, I can't 回答",
+    home:"可以問孩子 Can you swim?、Can you cook?，請他完整回答",
+    good:["can 放的位置很正確","問句和回答都能對應得很好"],
+    slip:"can 後面的動詞偶爾還會加 s" },
+  "P4.2": { pt:"祈使句",
+    topic:"祈使句：直接用動詞開頭表示請對方做某件事，不要做就在前面加 Don't",
+    how:"課堂上先對照中文理解「Come here」的意思，再練習畫出動詞並用 Don't 造句",
+    home:"可以玩「老師說」的遊戲，用英文下指令請孩子做動作",
+    good:["能用動詞開頭說出指令","Don't 的否定用法很清楚"],
+    slip:"祈使句裡的 be 動詞還不太記得要改回 be" },
+  "P5.0": { pt:"現在進行式",
+    topic:"現在進行式：am、is、are 加上動詞 ing，表示正在做的事，還有 ing 的三種變化規則",
+    how:"課堂上先整理 ing 的三條規則，再練習把動詞和句子改寫成現在進行式",
+    home:"可以問孩子 What are you doing?，請他用現在進行式回答",
+    good:["ing 的變化規則記得很清楚","能把句子改寫成現在進行式"],
+    slip:"像 run 要變成 running 這種重複字尾的變化，還會漏掉" },
+  "P5.1": { pt:"現在進行式的問句",
+    topic:"現在進行式的問句和回答，照著四個步驟把 be 動詞移到前面",
+    how:"課堂上帶孩子一步步練習：找出 be 動詞、移到句首、改大小寫、加問號，再回答問題",
+    home:"可以問孩子 Is Dad cooking?，請他看情況回答",
+    good:["改寫問句的四個步驟很熟練","回答時知道要換成對應的人稱"],
+    slip:"回答時人稱還沒有換過來" },
+  "P5.2": { pt:"現在式和現在進行式",
+    topic:"現在簡單式和現在進行式的差別：每天會做的事，和現在正在做的事",
+    how:"課堂上先看 every day 和 now 這類關鍵字，再練習兩種時態的改寫",
+    home:"可以問孩子「你每天會做什麼」和「你現在在做什麼」，比較兩種說法",
+    good:["能分辨每天的習慣和正在做的事","看到 every day、now 就知道該用哪一種"],
+    slip:"兩種時態放在一起時還會混用" },
+  "L1.0": { pt:"Wh- 疑問詞",
+    topic:"疑問詞 What、Who、Where、How 的意思，以及問什麼就要答什麼",
+    how:"課堂上先畫出關鍵字、選出正確的疑問詞，最後兩兩互問週末做了什麼",
+    home:"可以用 What、Where 問孩子今天在學校的事",
+    good:["每個疑問詞在問什麼都很清楚","回答能對應到問題"],
+    slip:"偶爾會答非所問，例如問 Where 卻回答時間" },
+  "L1.1": { pt:"Wh- 疑問詞",
+    topic:"疑問詞 When、Why、Which、Whose 的意思和用法",
+    how:"課堂上延續上個單元的做法，畫出關鍵字、選出疑問詞，再配對正確的回答",
+    home:"可以用 Whose bag is this? 問孩子家裡東西是誰的",
+    good:["Which、Whose 這幾個比較難的疑問詞也掌握了","配對問句和回答很準確"],
+    slip:"Which 和 What 還會混淆" },
+  "L1.2": { pt:"問句的回答",
+    topic:"回答問句時，要依照問句選對 is、are、do、does 或 can",
+    how:"課堂上先圈出問句的關鍵字，再寫出對應的 be 動詞或助動詞，完成回答",
+    home:"可以問孩子 Do you…?、Can you…?，請他完整回答",
+    good:["能依照問句選出正確的回答方式","回答時會記得換人稱"],
+    slip:"用 you 問的時候，回答還會用 you" },
+  "L2.0": { pt:"可數和不可數名詞",
+    topic:"可數和不可數名詞，以及 some、a、an 的搭配",
+    how:"課堂上先畫出關鍵字，判斷名詞可不可數，再找出句子裡的錯誤並訂正",
+    home:"吃飯時可以問孩子，milk、egg 哪個可以加 a",
+    good:["能判斷名詞可數或不可數","知道不可數名詞前面不加 a"],
+    slip:"不可數名詞偶爾還會加上 s" },
+  "L2.1": { pt:"some 和 any",
+    topic:"some 和 any：肯定句用 some，否定句和問句用 any",
+    how:"課堂上搭配口訣練習圈選，也討論為什麼有些問句會用 some",
+    home:"可以問孩子 Do you have any…?，看他能不能用 some 或 any 回答",
+    good:["some 和 any 的使用時機很清楚","連問句裡的特殊用法都理解了"],
+    slip:"否定句裡還會用成 some" },
+  "L2.2": { pt:"第三人稱動詞變化",
+    topic:"第三人稱動詞的三條變化規則：加 s、加 es、去 y 加 ies",
+    how:"課堂上先找出主詞，依照規則圈選正確的動詞，再練習改寫",
+    home:"可以說一個動詞，請孩子說出 he 當主詞時要怎麼變化",
+    good:["三條變化規則都記得很清楚","watch 變 watches 這類字也能正確變化"],
+    slip:"es 和 ies 的變化還會搞混" },
+  "L2.3": { pt:"複數名詞變化",
+    topic:"複數名詞的五種變化規則，包括 man 變 men、foot 變 feet 這類不規則變化",
+    how:"課堂上依照規則逐條練習，最後寫出複數名詞並寫上中文意思",
+    home:"可以說一個名詞，請孩子說出兩個以上時要怎麼說",
+    good:["複數的變化規則掌握得很好","不規則變化也記得很熟"],
+    slip:"不規則的複數還會直接加 s" },
+  "L3.0": { pt:"序數",
+    topic:"序數 first、second、third…，以及序數前面要加 the",
+    how:"課堂上老師說「第一」、孩子回答 the first，再完成填空和閱讀圈選",
+    home:"排隊或比賽時，可以請孩子用 the first、the second 說出順序",
+    good:["序數說得很流利","記得序數前面要加 the"],
+    slip:"序數前面的 the 常常忘記加" },
+  "L3.1": { pt:"頻率副詞",
+    topic:"頻率副詞 always、usually、often、sometimes、seldom、never，以及各自代表多常發生",
+    how:"課堂上先圈出頻率副詞並估計頻率，再用這些字自由造句",
+    home:"可以問孩子多常吃早餐、多常運動，請他用 always 或 sometimes 回答",
+    good:["能說出每個頻率副詞大約代表多常","會用頻率副詞造出自己的句子"],
+    slip:"usually 和 often 的程度差別還不太確定" },
+  "L3.2": { pt:"be 動詞的現在式和過去式",
+    topic:"be 動詞的現在式 is、am、are 和過去式 was、were，看時間關鍵字來判斷",
+    how:"課堂上用對照口訣記憶，再練習找出 now、yesterday 這類時間關鍵字",
+    home:"可以問孩子 Where were you yesterday?，練習過去式",
+    good:["能用時間關鍵字判斷現在或過去","was、were 的搭配很正確"],
+    slip:"this morning 常被當成現在式" },
+  "L4.0": { pt:"過去式否定句",
+    topic:"過去式的否定句 wasn't、weren't，以及怎麼認出過去式的關鍵字",
+    how:"課堂上先唸口訣，再練習在句子裡加上 not，最後選出 wasn't 或 weren't",
+    home:"可以問孩子 Were you tired yesterday?，請他用否定句回答",
+    good:["wasn't 和 weren't 的選擇很正確","能自己把句子改成過去式否定句"],
+    slip:"was 和 were 還會用反" },
+  "L4.1": { pt:"現在式和過去式",
+    topic:"分辨現在式和過去式的 be 動詞，特別是 this morning、this afternoon 其實是過去",
+    how:"課堂上練習畫出時間關鍵字，判斷句子是現在還是過去，再填入正確的 be 動詞",
+    home:"聊天時可以請孩子說說 this morning 做了什麼",
+    good:["判斷時態前會先找時間關鍵字","連 this morning 這種容易誤判的也答對了"],
+    slip:"this morning、this afternoon 還會當成現在式" },
+  "L4.2": { pt:"過去式問句",
+    topic:"過去式問句：把 was、were 移到句子最前面，回答時記得換人稱",
+    how:"課堂上用「把 be 動詞踢到最前面」的方式改寫問句，再練習回答",
+    home:"可以問孩子 Was it fun?、Were you happy?，請他完整回答",
+    good:["能把句子改成過去式問句","回答時會換成對應的人稱"],
+    slip:"回答時人稱還沒換過來" },
+  "L4.3": { pt:"衣服的單複數",
+    topic:"衣服的單複數：pants、shoes 固定用複數，a hat、a T-shirt 用單數",
+    how:"課堂上先分類哪些衣服是單數、哪些是複數，再搭配 This is、These are 練習造句",
+    home:"換衣服時可以請孩子用 These are my pants 這類句子說說看",
+    good:["知道 pants、shoes 要用複數","This is 和 These are 搭配得很正確"],
+    slip:"pants 這類固定複數的字，還會說成 a pant" },
+  "L5.0": { pt:"one 和 ones",
+    topic:"用 one 和 ones 代替前面提過的名詞，單數用 one、複數用 ones",
+    how:"課堂上先練習找出重複的名詞，再改用 one 或 ones 代替，同時複習時態",
+    home:"買東西時可以問孩子 Which one do you like?",
+    good:["能用 one、ones 代替重複的名詞","單複數判斷很正確"],
+    slip:"one 和 ones 的單複數還會搞混" },
+  "L5.1": { pt:"There was 和 There is",
+    topic:"There was／were（過去有）和 There is／are（現在有）的差別",
+    how:"課堂上用對照表比較四種說法，再完成填空和問答練習",
+    home:"可以請孩子說說昨天公園裡有什麼，練習 There was…",
+    good:["四種 There 的說法都分得清楚","能依照時間判斷用 was 還是 is"],
+    slip:"There was 和 There were 還會用反" },
+  "L5.2": { pt:"感官動詞",
+    topic:"感官動詞 look、smell、taste、sound、feel 加上形容詞的用法，對應五種感官",
+    how:"課堂上先對應五官認識每個動詞，再圈出動詞和形容詞，最後重組句子",
+    home:"吃東西時可以問孩子 How does it taste?，請他用 It tastes… 回答",
+    good:["五個感官動詞都能對應到正確的感官","It tastes good 這類句子說得很自然"],
+    slip:"主詞是 it 的時候，動詞的 s 偶爾會漏掉" },
+  "U1.0": { pt:"go to 和 go + ing",
+    topic:"go to 加地點（去某個地方）和 go 加動詞 ing（去做某個活動）的差別",
+    how:"課堂上先分類地點和活動，再判斷句子需不需要 to，最後把句子重讀一遍",
+    home:"可以問孩子週末想 go to 哪裡、想 go 做什麼",
+    good:["分得清楚什麼時候要加 to","go swimming、go to school 用得很正確"],
+    slip:"go shopping 這類說法還會多加 to" },
+  "U1.1": { pt:"be going to",
+    topic:"未來式 be going to：表示接下來打算做的事，後面接原形動詞",
+    how:"課堂上先圈出 be going to、畫出後面的動詞，再練習完成句子",
+    home:"可以問孩子 What are you going to do this weekend?",
+    good:["能用 be going to 說出自己的計畫","be 動詞和主詞搭配得很好"],
+    slip:"be going to 裡的 be 動詞偶爾會漏掉" },
+  "U1.2": { pt:"be going to 問句",
+    topic:"be going to 的問句：把 be 動詞移到最前面，例如 Are you going to…?",
+    how:"課堂上練習圈出 be 動詞並移到句首，再回答問題和訂正句子",
+    home:"可以問孩子 Are you going to…?，請他用 Yes 或 No 完整回答",
+    good:["能自己把句子改成問句","回答得很完整"],
+    slip:"改問句時 be 動詞還沒移到前面" },
+  "U1.3": { pt:"月份和日期",
+    topic:"複習月份和日期，以及用不同時態說出幾月幾號發生的事",
+    how:"課堂上以複習為主，搭配課本的練習把月份、日期和時態結合起來",
+    home:"可以問孩子家人的生日是幾月幾號，請他用英文說",
+    good:["月份和日期說得很熟","能把日期放進句子裡"],
+    slip:"日期的說法還需要多練習" },
+  "U2.0": { pt:"比較級",
+    topic:"比較級：兩個東西比較時用 er 加上 than，還有 good 變 better 這類不規則變化",
+    how:"課堂上先把形容詞依規則分類，再完成填空並重讀句子",
+    home:"可以拿兩樣東西請孩子比較，例如 This bag is bigger than that one",
+    good:["比較級的變化規則記得很清楚","good 變 better 這類不規則變化也答對了"],
+    slip:"不規則的比較級還會直接加 er" },
+  "U2.1": { pt:"比較級造句",
+    topic:"用比較級造句，練習 than 的用法",
+    how:"課堂上先配對、排序句子，再讓孩子用比較級自己造句",
+    home:"可以請孩子比較家人的身高，例如 Dad is taller than me",
+    good:["能用比較級造出完整的句子","than 的位置放得很正確"],
+    slip:"造句時 than 偶爾會忘記加" },
+  "U2.2": { pt:"最高級",
+    topic:"最高級：三個以上比較時用 the 加 est，例如 the tallest、the best",
+    how:"課堂上先配對和填空，再用完整句子回答問題，這個大題也會安排小考",
+    home:"可以問孩子家裡誰最高，請他用 the tallest 回答",
+    good:["最高級的變化很熟練","記得最高級前面要加 the"],
+    slip:"最高級前面的 the 常常漏掉" },
+  "U3.0": { pt:"規則動詞過去式",
+    topic:"規則動詞過去式加 ed 的四種變化，以及 stay 變 stayed 這類例外",
+    how:"課堂上用「y 是間諜」的小故事記住例外，再練習寫出過去式並描述昨天做的事",
+    home:"可以請孩子用過去式說說昨天做了哪些事",
+    good:["ed 的變化規則掌握得很好","連 stay 變 stayed 這種例外也記得"],
+    slip:"y 結尾的動詞還會一律改成 ied" },
+  "U3.1": { pt:"不規則動詞過去式",
+    topic:"不規則動詞的過去式，例如 go 變 went、eat 變 ate",
+    how:"課堂上透過閱讀圈選、填空和訂正句子，反覆熟悉不規則動詞",
+    home:"可以念一個動詞，請孩子說出過去式，當作小遊戲",
+    good:["不規則動詞的過去式記得很多","閱讀時能認出不規則的過去式"],
+    slip:"不規則動詞還會直接加 ed" },
+  "U3.2": { pt:"過去式否定句和問句",
+    topic:"過去式的否定句和問句：用 didn't 和 Did，後面的動詞要變回原形",
+    how:"課堂上練習加上 didn't 並把動詞改回原形，再把句子改成 Did 問句",
+    home:"可以問孩子 Did you eat breakfast?，請他完整回答",
+    good:["知道 didn't 後面要用原形動詞","Did 問句改寫得很正確"],
+    slip:"didn't 後面的動詞還保留過去式" },
+  "U4.0": { pt:"should、want to、like to、have to",
+    topic:"should（應該）、want to（想要）、like to（喜歡）、have to（必須）的差別，後面都接原形動詞",
+    how:"課堂上先透過閱讀比較四個說法的意思，再練習填入 should 或 shouldn't 並訂正句子",
+    home:"可以請孩子用 I have to… 說說今天必須完成的事",
+    good:["四個說法的意思分得很清楚","後面都能接原形動詞"],
+    slip:"should 和 have to 的意思還會混淆" },
+  "U4.1": { pt:"want to",
+    topic:"want to 的肯定句、否定句和問句，he、she 當主詞時要改成 wants to",
+    how:"課堂上先圈出 want to、畫出後面的動詞，再練習變化並回答問題",
+    home:"可以問孩子 What do you want to do?，請他用 I want to… 回答",
+    good:["want 和 wants 的變化很正確","能用 want to 說出自己的想法"],
+    slip:"主詞是 he、she 時，還會用成 want" },
+  "U4.2": { pt:"like to 和 have to",
+    topic:"like to 和 have to 的用法，he、she 當主詞時要改成 likes to、has to",
+    how:"課堂上練習改寫句子、加入 have to 並做變化，最後訂正句子和造句",
+    home:"可以請孩子說說自己 like to 做的事，和 have to 做的事",
+    good:["like to 和 have to 用得很正確","has to 的變化也記得"],
+    slip:"主詞是 he、she 時，have 還沒改成 has" },
+  "U5.0": { pt:"動詞轉名詞",
+    topic:"動詞轉成名詞的規則，例如 teach 變 teacher、act 變 actor",
+    how:"課堂上先配對動詞和名詞，再依照規則寫出名詞並完成填空",
+    home:"可以說一個動詞，請孩子說出做這件事的人怎麼說",
+    good:["動詞轉名詞的規則掌握得很好","er、or 的結尾分得清楚"],
+    slip:"er 和 or 的結尾還會混淆" },
+  "U5.1": { pt:"形容詞片語",
+    topic:"形容詞片語：用 with 描述頭髮、眼睛，用 in 描述穿著",
+    how:"課堂上先畫出形容詞片語、找出它在描述誰，再透過閱讀回答問題",
+    home:"可以請孩子描述家人，例如 the girl with long hair",
+    good:["能用 with、in 描述人物的特徵","能找出片語在描述哪個人"],
+    slip:"with 和 in 的使用時機還會搞混" },
+  "U5.2": { pt:"時態",
+    topic:"三大時態總複習：過去式、現在式和未來式，靠時間關鍵字來判斷",
+    how:"課堂上先圈出時間關鍵字、畫出動詞，再透過閱讀和造句綜合練習",
+    home:"可以問孩子昨天、今天、明天分別做什麼，練習三種時態",
+    good:["能依照時間關鍵字判斷時態","三種時態都能正確運用"],
+    slip:"時態混在一起時還會用錯" },
+};
+
+// 目前選定的文法單元的家長版內容（無資料時回傳 null，評語退回通用說法）
+function grammarCtx(){
+  if(activeCourse !== "grammar") return null;
+  const lv = currentLevel();
+  let lvKey;
+  if(lv.code === "U"){
+    const r = U_LEVEL_RANGES[state.uLevelIdx];
+    if(!r) return null;
+    lvKey = r.level;
+  } else {
+    lvKey = currentUnit().level;
+  }
+  // 沒選定單元（全部）時不猜，退回通用說法
+  const sub = currentSubUnit();
+  if(!sub || sub.kind !== "entry") return null;
+  return GRAMMAR_PARENT[`${lv.code}${lvKey}.${sub.idx}`] || null;
+}
+
+// 沒有選定單元時，{pt} 換成通用說法（保證片段永遠不會是空的）
+function ptGeneric(list){
+  return list.map(x=>x.replace(/這週的\{pt\}|\{pt\}/g, "這週的文法重點"));
+}
+// 帶有本週教材內容的片段（必須等課程內容介紹過才能提）
+let _ctxFrags = new Set();
+function ctxFill(list, ctx){
+  return list.filter(x=> ctx || !/\{pt\}/.test(x))
+             .map(x=>{
+               if(!/\{pt\}/.test(x)) return x;
+               const y = x.replace(/\{pt\}/g, ctx.pt);
+               _ctxFrags.add(y);
+               return y;
+             });
+}
+// 亮點片段：unit 標籤優先使用該單元自己的內容（約一半機率）
+function fragCore(id){
+  const f = FRAG[id], ctx = grammarCtx();
+  let arr = ctxFill(f.core, ctx);
+  if(f.unit && ctx && ctx.good){
+    const own = ctx.good[f.unit - 1] || ctx.good[0];
+    _ctxFrags.add(own);
+    arr = [own, own, own].concat(arr.slice(0, 2));
+  }
+  return arr.length ? arr : ptGeneric(f.core);
+}
+// 待加強片段：unit 標籤優先使用該單元課綱列出的常見錯誤
+function fragIssue(id){
+  const f = FRAG[id], ctx = grammarCtx();
+  let arr = ctxFill(f.issue, ctx);
+  if(f.unit && ctx && ctx.slip) arr = [ctx.slip, ctx.slip].concat(arr);
+  return arr.length ? arr : ptGeneric(f.issue);
+}
+
 const COURSE_LESSON = {
   grammar: {
     field: "文法教學點",
@@ -2242,6 +2733,12 @@ function trimList(s){
 function v2LessonForCourse(){
   const meta = COURSE_LESSON[activeCourse];
   if(!meta) return "";
+  // 文法：用改寫過的家長版說明，不直接拿課綱原文
+  const gctx = grammarCtx();
+  if(gctx){
+    const lead = pick(meta.lead);
+    return lead + (/^[A-Za-z]/.test(gctx.topic) ? " " : "") + gctx.topic;
+  }
   const entries = prepEntriesFor(activeCourse);
   if(!entries || !entries.length) return "";
   const sub = currentSubUnit();
@@ -2336,16 +2833,65 @@ function v2LessonVocSen(){
 
 // 正向段落：主詞只出現一次，其餘用連接詞縫合
 let _usedPraiseTags = [], _usedPraiseFrags = [];
+// ── 文法課專屬片段 ──────────────────────────────────────
+// {pt} 會換成本週文法主題；unit:n 表示優先用該單元自己的第 n 句亮點／常見錯誤
+Object.assign(FRAG, {
+  ga1: { pos:"+", area:"文法", core:[
+    "能清楚說出{pt}的規則",
+    "講得出{pt}要注意的地方",
+    "對這週的文法規則理解得很清楚" ]},
+  ga2: { pos:"+", area:"文法", unit:1, core:[
+    "遇到題目能自己判斷該怎麼用",
+    "不太需要提示就能判斷用法" ]},
+  ga3: { pos:"+", area:"文法", core:[
+    "課堂練習題幾乎都答對",
+    "練習題的正確率很高",
+    "做練習題又快又準" ]},
+  ga4: { pos:"+", area:"文法", unit:2, core:[
+    "能用這週的文法造出自己的句子",
+    "造句時會主動用上{pt}" ]},
+  ga5: { pos:"+", area:"文法", core:[
+    "口訣記得很熟，作答時會自己拿出來用",
+    "記規則的口訣唸得很順",
+    "會用口訣幫自己檢查答案" ]},
+  gc1: { pos:"-", area:"文法", unit:1, issue:[
+    "{pt}還會用錯幾次",
+    "這週的{pt}還沒有完全穩定",
+    "這週的新文法還沒有完全穩定" ],
+    remedy:["在練習題裡多判斷幾輪","回家把句子再唸過一遍","課堂上多套用幾次"],
+    outlook:["就會愈來愈熟練","就能判斷得更準確","觀念就會穩下來"] },
+  gc2: { pos:"-", area:"文法", issue:[
+    "規則都記得，但實際套用到句子裡時還會混淆",
+    "規則背得出來，寫題目時卻還會猶豫" ],
+    remedy:["多看幾個例句","把規則放進句子裡多練幾次"],
+    outlook:["就能把規則和句子連起來","套用起來會愈來愈順"] },
+  gc3: { pos:"-", area:"文法", issue:[
+    "寫句子時容易漏掉小地方，像是字尾的 s 或大小寫",
+    "作答時偶爾會漏掉細節" ],
+    remedy:["寫完養成再檢查一次的習慣","作答後把句子再唸一遍"],
+    outlook:["這些小錯誤就會慢慢減少","正確率就會再往上提升"] },
+  gc4: { pos:"-", area:"文法", issue:[
+    "做練習時還需要老師多提示幾次",
+    "獨立作答時還比較沒有把握" ],
+    remedy:["多累積幾次自己完成的經驗","在課堂上多練習幾輪"],
+    outlook:["就能慢慢自己完成","信心也會跟著建立起來"] },
+});
+
 function v2Praise(name, tagIds, lessonShown){
   _usedPraiseTags = []; _usedPraiseFrags = [];
   const posIds = tagIds.filter(id=>FRAG[id] && FRAG[id].pos === "+");
   const byId = {};
-  let pool = posIds.map(id=>{ const f = pick(FRAG[id].core); byId[f] = id; return f; });
-  // 課程內容還沒介紹前，不能講「新句型／新單字」——家長還不知道是什麼
-  if(lessonShown === false){
-    const behavioral = pool.filter(f=>!refersToLesson(f));
-    if(behavioral.length) pool = behavioral;
-  }
+  // 課程內容還沒介紹前，不能講「新句型／新單字」或本週文法——家長還不知道是什麼
+  // 每個標籤各自挑不指涉教材的說法；該標籤沒有這種說法才略過
+  let pool = posIds.map(id=>{
+    let c = fragCore(id);
+    if(lessonShown === false){
+      const b = c.filter(f=>!refersToLesson(f));
+      if(!b.length) return null;
+      c = b;
+    }
+    const f = pick(c); byId[f] = id; return f;
+  }).filter(Boolean);
   const frags = pool;
   if(!frags.length){
     return pick([
@@ -2369,7 +2915,7 @@ function v2Praise(name, tagIds, lessonShown){
     if(picked.length >= 2) break;
   }
   // 片段本身已帶時間語（整堂課／今天）時就不再加，避免「這堂課整堂課」
-  const hasTime = /^(整堂課|今天|這次|上課)/.test(picked[0]);
+  const hasTime = /^(整堂課|今天|這次|這週|上課)/.test(picked[0]);
   const timeWord = hasTime ? "" : pick(["今天","這堂課",""]);
   // 「也」只能接動詞／形容詞開頭的片段（「也很專注」可，「也新學的句型…」不可）
   const canUseYe = f => /^(很|會|對|願意|不用|能)/.test(f);
@@ -2390,7 +2936,7 @@ function v2PraiseExtra(name, tagIds, lessonShown){
   // 主段落已用掉的標籤要跳過，否則會出現同一句講兩次
   const remain = pos.filter(id=>!_usedPraiseTags.includes(id));
   if(!remain.length) return "";
-  let cands = FRAG[remain[0]].core.filter(x=>!_usedPraiseFrags.includes(x));
+  let cands = fragCore(remain[0]).filter(x=>!_usedPraiseFrags.includes(x));
   if(!cands.length) return "";
   if(lessonShown === false){
     const b = cands.filter(x=>!refersToLesson(x));
@@ -2407,7 +2953,7 @@ function v2Concern(name, tagIds){
   if(!ids.length) return "";
   const f = FRAG[ids[0]];
   // 這段不再重複姓名——前一段已經提過，真人會改用「他/她」或直接省略主詞
-  const issue = pick(f.issue);
+  const issue = pick(fragIssue(ids[0]));
   const p = teacher.parent;
   // 引導語：問題描述已含領域詞時，不用會重複的那幾種
   const generic = [
@@ -2437,9 +2983,9 @@ function v2Concern(name, tagIds){
   if(ids[1]){
     const g = FRAG[ids[1]];
     s += "\n\n" + pick([
-      `${pick(g.issue)}的部分，我們也會在課堂上多留意`,
-      `另外，${pick(g.issue)}這點老師也會一起看著`,
-      `${pick(g.issue)}這部分，老師會在課堂上多給一些提醒`,
+      `${pick(fragIssue(ids[1]))}的部分，我們也會在課堂上多留意`,
+      `另外，${pick(fragIssue(ids[1]))}這點老師也會一起看著`,
+      `${pick(fragIssue(ids[1]))}這部分，老師會在課堂上多給一些提醒`,
     ]) + endMark(0.15) + maybeEmoji(0.28);
   }
   return s;
@@ -2500,6 +3046,7 @@ function v2OwnNote(note){
 
 // 片段是否指涉「這週教的內容」（需先介紹過才能提）
 function refersToLesson(frag){
+  if(_ctxFrags.has(String(frag))) return true;
   return /新句型|新單字|句型|單字|字彙|拼字|課文|朗讀/.test(String(frag));
 }
 
@@ -2576,6 +3123,9 @@ function pickShape(name){
 
 function generateCommentV2(rawName, tags, ownNote){
   const name = safeName(rawName);
+  const vis = visibleTagIds();
+  tags = tags.filter(id=>vis.has(id));
+  _ctxFrags = new Set();
   _usedEmoji = [];          // 每則訊息重置，避免同一則出現重複 emoji
   const p = teacher.parent;
   const fill = s => String(s).replace(/\$\{p\}/g, p).replace(/\$\{N\}/g, nmIn(name));
@@ -2585,18 +3135,34 @@ function generateCommentV2(rawName, tags, ownNote){
   const own     = v2OwnNote(ownNote);
 
   // 各段落先算好內容，再依骨架決定順序
+  // 選了文法課時，課堂流程與在家陪練改用該單元的內容
+  const gctx = grammarCtx();
+  const homeLine = ()=>{
+    const h = gctx.home;
+    const direct = /^(在家|可以|吃飯|聊天|換衣服|排隊|買東西)/.test(h);
+    return pick([
+      direct ? `${p}${h}` : `${p}可以${h}`,
+      `如果${p}有時間，${h}`,
+      `想在家幫孩子複習的話，${h}`,
+    ]);
+  };
   const block = {
     open:     ()=> v2Opening(name),
     intro:    ()=> Math.random() < 0.7  ? fill(pick(INTRO_LINE)) + endMark(0.25) + maybeEmoji(0.25) : "",
     lesson:   ()=> lesson ? lesson + endMark(0.3) + maybeEmoji(0.22) : "",
-    activity: ()=> Math.random() < 0.55
-                     ? pick(ACTIVITY_BY_COURSE[activeCourse] || CLASS_ACTIVITY) + endMark(0.25) + maybeEmoji(0.22) : "",
+    activity: ()=> (gctx && gctx.how)
+                     ? (Math.random() < 0.7 ? gctx.how + endMark(0.25) + maybeEmoji(0.22) : "")
+                     : (Math.random() < 0.55
+                        ? pick(ACTIVITY_BY_COURSE[activeCourse] || CLASS_ACTIVITY) + endMark(0.25) + maybeEmoji(0.22) : ""),
     praise:   (ls)=> v2Praise(name, tags, ls),
     extra:    (ls)=> v2PraiseExtra(name, tags, ls),
     concern:  ()=> concern,
     own:      ()=> own ? own.replace(/\$\{p\}/g, p) : "",
-    teach:    ()=> Math.random() < (concern ? 0.68 : 0.4)
-                     ? fill(pick(TEACHING_NOTE)) + endMark(0.25) + maybeEmoji(0.22) : "",
+    teach:    ()=> (gctx && gctx.home && Math.random() < (concern ? 0.75 : 0.6))
+                     ? homeLine() + endMark(0.25) + maybeEmoji(0.22)
+                     : (Math.random() < (concern ? 0.68 : 0.4)
+                        ? fill(pick(activeCourse === "grammar" ? TEACHING_NOTE.filter(x=>!/發音|句型/.test(x)) : TEACHING_NOTE))
+                          + endMark(0.25) + maybeEmoji(0.22) : ""),
     view:     ()=> Math.random() < 0.4
                      ? pick(TEACHER_VIEW[concern ? "-" : "+"]) + softEnd(0.06) + maybeEmoji(0.28) : "",
     overall:  ()=> Math.random() < 0.45
@@ -2621,7 +3187,7 @@ function generateCommentV2(rawName, tags, ownNote){
       if(t) lead = pick(t);
     }
     // 段落本身已自帶引導語時，不再加轉折，避免疊兩層
-    if(lead && /^(另外|還有|比較|整體|想跟|有一個|老師這邊|因此|所以)/.test(text)) lead = "";
+    if(lead && /^(另外|還有|比較|整體|想跟|有一個|老師這邊|因此|所以|如果|想在家)/.test(text)) lead = "";
     let full = lead ? lead + text : text;
     // 相鄰兩段開頭用同一個引導詞會很明顯，換掉後者
     const leadWord = (full.match(/^(另外|還有|整體|比較|有一個地方|想跟)/) || [])[0];
@@ -2632,7 +3198,10 @@ function generateCommentV2(rawName, tags, ownNote){
     out.push(full);
     prevKey = k;
   });
-  return out.join("\n\n");
+  const msg = out.join("\n\n");
+  return activeCourse === "grammar"
+    ? msg.replace(/([\u4e00-\u9fff])([A-Za-z])/g, "$1 $2").replace(/([A-Za-z])([\u4e00-\u9fff])/g, "$1 $2")
+    : msg;
 }
 function generateComment(style, nameArg, tagsArg, noteArg){
   const rawName = (nameArg !== undefined) ? nameArg : document.getElementById("studentName").value;
@@ -2710,7 +3279,7 @@ function renderOutput(){
         <span class="style-name">${label}</span>
         <button class="ghost" data-copy>複製</button>
       </div>
-      <pre>${text.replace(/【([^】]+)】/g,"<b>【$1】</b>")}</pre>
+      <pre>${escapeHtml(text).replace(/【([^】]+)】/g,"<b>【$1】</b>")}</pre>
     `;
     card.querySelector("[data-copy]").onclick = ()=>copyText(text);
     area.appendChild(card);
@@ -3054,6 +3623,9 @@ function renderCourseRow(){
       renderCourseRow();
       renderUnits();          // U 級切換科目時，03 要在「Unit」與「學年 Level」兩種軸之間切換
       renderChapterSection();
+      renderTagGroups();      // 文法等科目有專屬標籤
+      renderBaselineTags();
+      renderRoster();
       if(state.tool === "prep") renderPrepTool();
     };
     row.appendChild(el);
@@ -3486,6 +4058,166 @@ document.getElementById("editRosterBtn").addEventListener("click", ()=>{
 });
 
 document.getElementById("genBatchBtn").addEventListener("click", renderBatchOutput);
+
+// ═══ 交給 Gemini 寫（2026-12-16）═══════════════════════════
+// 不呼叫任何 API：把課程內容、勾選的表現、老師觀察和寫法規則整理成一段請求，
+// 複製後打開學校帳號的 Gemini，老師自己貼上送出（免費、資料留在學校帳號裡）。
+const GEMINI_URL = "https://gemini.google.com/app";
+const GEM_GROUP = 8;
+
+function gemTagLabels(ids){
+  const map = {}, good = [], care = [];
+  Object.entries(tagsForCourse()).forEach(([k, g])=> g.items.forEach(it=>{ map[it.id] = { label: it.label, neg: k === "C" }; }));
+  ids.forEach(id=>{ const t = map[id]; if(t) (t.neg ? care : good).push(t.label); });
+  return { good, care };
+}
+
+function gemLessonInfo(){
+  const out = [];
+  out.push(`- 級數與進度：${selectionDescription()}`);
+  out.push(`- 科目：${(COURSE_META[activeCourse] || {}).label || ""}`);
+  const gctx = grammarCtx();
+  if(gctx){
+    out.push(`- 這週教的文法：${gctx.topic}`);
+    if(gctx.how)  out.push(`- 課堂怎麼進行：${gctx.how}`);
+    if(gctx.home) out.push(`- 在家可以怎麼陪：${gctx.home}`);
+    if(gctx.slip) out.push(`- 孩子常犯的錯：${gctx.slip}`);
+    return out;
+  }
+  if(activeCourse === "vocsen"){
+    const words = firstWords(chapterVocab(), 8).join("、");
+    const sents = (chapterSentences() || []).slice(0, 3).map(x=>String(x).trim()).filter(Boolean);
+    if(words) out.push(`- 這週的單字：${words}`);
+    if(sents.length) out.push(`- 這週的句型：${sents.join(" ／ ")}`);
+    return out;
+  }
+  const meta = COURSE_LESSON[activeCourse];
+  const entries = prepEntriesFor(activeCourse) || [];
+  const sub = currentSubUnit();
+  const entry = (sub && sub.kind === "entry") ? entries[sub.idx] : null;
+  if(entry){
+    out.push(`- 這週的單元：${stripParens(String(entry.label))}`);
+    const lines = ((entry.fields || {})[meta && meta.field] || [])
+      .map(l=>cleanPoint(String(l || ""))).filter(l=>l && !/文件未|未提供|未特別/.test(l)).slice(0, 3);
+    if(lines.length) out.push(`- 教學重點：${lines.join("；")}`);
+  } else {
+    const l = v2Lesson();
+    if(l) out.push(`- 這週的內容：${l}`);
+    else out.push(`- 這週的內容：（沒有指定單元，不要寫具體教了什麼，只寫課堂表現）`);
+  }
+  return out;
+}
+
+const GEM_RULES = [
+  "像真的老師親手寫的，不要有 AI 感。",
+  "開頭先打招呼，例如「Leo 媽媽好～我是 Leo 的英文老師 Ms. Amy 🌷」；之後老師一律自稱「老師」，不要再用「我」。",
+  "用「這週」，不要用「這次」「本週」。",
+  "全文大約 250～400 字，分成 6～9 行，每行 1～2 句。不要條列、不要小標題、不要粗體。",
+  "語氣溫和、真誠，有教育者的專業感；不要太口語。句尾的「喔、唷」全文最多一次。",
+  "驚嘆號全文最多兩個；emoji 2～4 個，放在句尾，不要每行都放。",
+  "先寫做得好的地方，再寫需要留意的地方，不要用缺點開頭。寫需要留意的地方時：先說目前還在練習什麼，再說只要怎麼做，最後說相信就會怎樣。",
+  "孩子的名字全文出現 3～4 次就好，不要連續好幾行都用名字開頭。",
+  "只根據我給的資訊寫，不要編造沒發生的事、成績、活動或對話。老師的觀察是最重要的內容，意思要完整保留，可以潤飾語句。",
+  "教學內容用家長聽得懂的話說；英文單字和句型保留原文，中英文之間空一格。",
+  "不要用「不僅…更…」「此外」「總而言之」「旅程」「讓我們一起」「無疑」這類說法。",
+  "結尾自然收尾，例如歡迎家長有問題隨時跟老師聯繫，不要再署名一次。",
+];
+
+const GEM_SAMPLE = [
+  "Leo 爸爸好～我是 Leo 的英文老師 Ms. Amy 🌷",
+  "想跟爸爸分享一下 Leo 這週上英語課的近況！",
+  "Leo 目前適應得很好，課堂中很勇於舉手回答問題🙋，練習書寫字母時也都很認真",
+  "目前在字母書寫上，Leo 還在練習掌握某些字母正確的位置與格線，不過只要有充分的練習，他都可以完成得很棒✏️",
+  "另外也跟爸爸分享一個老師觀察到很可愛的地方～",
+  "Leo 的好勝心蠻強，有時候發現自己寫錯了，會有一點小小的挫折，不過那片情緒的小烏雲☁️總是來得快、去得也快，很快就可以重新整理好心情，再繼續投入課堂",
+  "未來有任何英語學習上的問題，也都歡迎爸爸透過平台和老師聯繫喔～",
+].join("\n");
+
+function gemStudentBlock(st, i){
+  const { good, care } = gemTagLabels(st.tags);
+  const nm = (st.name || "").trim();
+  const lines = [];
+  lines.push(`【${i ? i + ". " : ""}${nm || "（沒有填名字，請用「孩子」稱呼）"}】`);
+  lines.push(`- 表現好的地方：${good.length ? good.join("、") : "（沒有勾選）"}`);
+  lines.push(`- 需要留意的地方：${care.length ? care.join("、") : "（沒有，不要硬寫缺點）"}`);
+  lines.push(`- 老師自己的觀察：${(st.note || "").trim() || "（沒有）"}`);
+  return lines.join("\n");
+}
+
+function gemPrompt(students){
+  const multi = students.length > 1;
+  const who = teacher.name ? teacher.name : "（老師沒有填署名，自我介紹時不要寫名字，只說「我是孩子的英文老師」）";
+  const parts = [];
+  parts.push(multi
+    ? `請幫我寫 ${students.length} 則聯絡簿訊息，是英語補習班老師這週傳給家長的，每位學生一則。`
+    : "請幫我寫一則聯絡簿訊息，是英語補習班老師這週傳給家長的。");
+  parts.push(`老師署名：${who}\n稱呼家長：${teacher.parent}`);
+  parts.push("【這週的課】\n" + gemLessonInfo().join("\n"));
+  parts.push(multi ? "【學生】\n" + students.map((s, i)=>gemStudentBlock(s, i + 1)).join("\n\n")
+                   : "【學生】\n" + gemStudentBlock(students[0], 0));
+  parts.push("【寫法】\n" + GEM_RULES.map((r, i)=>`${i + 1}. ${r}`).join("\n")
+    + (multi ? `\n${GEM_RULES.length + 1}. 每則開頭先單獨一行寫【學生名字】，再寫訊息。每則的開頭、順序和用詞都要不一樣，不要看得出是同一個模板。` : ""));
+  parts.push("【語氣參考】（真實老師寫的，只學語氣和節奏，不要照抄內容）\n" + GEM_SAMPLE);
+  parts.push(multi ? "只輸出訊息本身，不要加任何說明。" : "只輸出這則訊息本身，不要加任何說明。");
+  return parts.join("\n\n");
+}
+
+function gemCard(prompts, area, warn){
+  const card = document.createElement("div");
+  card.className = "output-card gem-card";
+  const many = prompts.length > 1;
+  card.innerHTML = `
+    <div class="out-head"><span class="style-name">✨ 已複製${many ? "第 1 組" : ""}給 Gemini 的請求</span></div>
+    ${warn ? `<div class="gem-warn">${escapeHtml(warn)}</div>` : ""}
+    <ol>
+      <li>已在新分頁打開 Gemini（右上角要是學校帳號 <b>@apexagonacademy.org</b>；沒有打開的話<a href="${GEMINI_URL}" target="_blank" rel="noopener">點這裡</a>）</li>
+      <li>在輸入框貼上（Mac 按 ⌘V、Windows 按 Ctrl+V），送出</li>
+      <li>不滿意可以直接跟 Gemini 說，例如「短一點」「語氣再溫和一點」「第二段改掉」</li>
+      ${many ? `<li>人數比較多，分成 ${prompts.length} 組；第 1 組寫完，再按下面「複製第 2 組」貼到同一個對話</li>` : ""}
+    </ol>
+    <div class="gem-btns"></div>
+    <details><summary>看請求內容</summary><pre></pre></details>`;
+  const btns = card.querySelector(".gem-btns");
+  prompts.forEach((p, i)=>{
+    const b = document.createElement("button");
+    b.className = "ghost";
+    b.textContent = many ? `複製第 ${i + 1} 組` : "再複製一次";
+    b.onclick = ()=>{ copyText(p); card.querySelector("details pre").textContent = p; };
+    btns.appendChild(b);
+  });
+  card.querySelector("details pre").textContent = prompts[0];
+  area.insertBefore(card, area.firstChild);
+}
+
+function gemSend(students, areaId){
+  const area = document.getElementById(areaId);
+  area.querySelectorAll(".gem-card").forEach(x=>x.remove());
+  const groups = [];
+  for(let i = 0; i < students.length; i += GEM_GROUP) groups.push(students.slice(i, i + GEM_GROUP));
+  const prompts = groups.map(gemPrompt);
+  const thin = students.some(s=>!s.tags.length && !(s.note || "").trim());
+  const warn = thin ? (students.length > 1
+      ? "有學生沒有勾表現、也沒有寫觀察，Gemini 只能寫得很籠統；建議每位至少寫一句觀察。"
+      : "沒有勾表現、也沒有寫觀察，Gemini 只能寫得很籠統；建議至少寫一句你看到的事。") : "";
+  copyText(prompts[0]);
+  window.open(GEMINI_URL, "_blank", "noopener");
+  gemCard(prompts, area, warn);
+}
+
+document.getElementById("gemBtn").addEventListener("click", ()=>{
+  const vis = visibleTagIds();
+  gemSend([{
+    name: document.getElementById("studentName").value,
+    tags: Array.from(state.selectedTags).filter(id=>vis.has(id)),
+    note: (document.getElementById("ownNote") || {}).value || "",
+  }], "outputArea");
+});
+document.getElementById("gemBatchBtn").addEventListener("click", ()=>{
+  if(!batch.roster.length) return;
+  const vis = visibleTagIds();
+  gemSend(batch.roster.map(s=>({ name: s.name, tags: Array.from(s.tags || []).filter(id=>vis.has(id)), note: s.note || "" })), "batchOutput");
+});
+
 document.getElementById("batchStyleRow").addEventListener("change", ()=>{
   if(document.getElementById("batchOutput").children.length) renderBatchOutput();
 });
