@@ -978,6 +978,25 @@
   .level-chip.active .code, .unit-item.active .u-num, .unit-item.active .u-num-solo, .unit-item .u-brand{ color:var(--chip-ink, var(--chip-hue, var(--accent))); }
   .chapter-chip.active{ color:var(--chip-on, #fff); }
   .level-chip .code{ color:var(--chip-ink, var(--ink)); }
+
+  /* ═══ 2026-12-16 優化（工具切換置頂、日期摘要、批次觀察欄）═══ */
+  .tool-tabs.top{ margin:0 0 16px; }
+  .exam-card .exam-head{ margin-bottom:6px; }
+  .exam-summary{ font-size:15px; font-weight:600; color:var(--ink); line-height:1.6; }
+  .exam-summary .sub{ display:block; font-size:12.5px; font-weight:400; color:var(--ink-soft); }
+  .exam-summary .now-exam{ display:inline-block; margin-left:6px; padding:1px 9px; border-radius:999px; background:var(--warn-bg); color:var(--warn-ink); font-size:12px; font-weight:600; }
+  .exam-more{ border:0; background:none; padding:6px 0 0; color:var(--ink-soft); font-size:13px; cursor:pointer; font-family:var(--sans); }
+  .exam-more:hover{ color:var(--ink); }
+  .exam-card:not(.open) .exam-hint, .exam-card:not(.open) .exam-date-grid{ display:none; }
+  .exam-card.open .exam-hint{ margin-top:10px; }
+  .exam-date-row.now{ border-color:var(--coral); background:color-mix(in srgb, var(--coral) 8%, var(--surface)); }
+  .exam-date-row input[readonly]{ border-color:transparent; background:transparent; padding-left:2px; cursor:default; }
+  .roster-note-wrap{ padding:0 12px 10px; }
+  .roster-note-wrap .roster-note{ margin-top:0; }
+  .roster-head .roster-edit-hint{ margin-left:auto; font-size:11.5px; color:var(--ink-faint); white-space:nowrap; }
+  .batch-reset-note{ background:var(--warn-bg); color:var(--warn-ink); border-radius:10px; padding:8px 12px; font-size:12.5px; margin-bottom:10px; }
+  #teacherEmail{ min-width:0; flex:1 1 220px; border:1px solid var(--line); border-radius:12px; padding:7px 10px; font-size:13px; background:var(--surface); color:var(--ink); font-family:var(--sans); }
+  #teacherEmail:focus{ outline:none; border-color:var(--accent); }
 </style>
 </head>
 <body>
@@ -990,11 +1009,18 @@
     <span class="hd-blob b" aria-hidden="true"><i></i><i></i></span><span class="hd-blob a" aria-hidden="true"><i></i><i></i></span>
   </header>
 
+  <div class="tool-tabs top" id="toolTabs" role="tablist" aria-label="選擇工具">
+    <button class="tool-tab active" data-tool="comment">觀察記錄與評語</button>
+    <button class="tool-tab" data-tool="prep">備課小幫手</button>
+  </div>
+
   <section class="card exam-card">
     <div class="exam-head">
-      <h2 class="section-title">🗓️ 階級考日期</h2>
+      <h2 class="section-title">🗓️ 課程期間與階級考</h2>
       <button class="ghost" id="adminToggleBtn">管理員登入</button>
     </div>
+    <div class="exam-summary" id="examSummary">讀取中…</div>
+    <button type="button" class="exam-more" id="examMoreBtn" aria-expanded="false">看全部日期 ▾</button>
     <p class="exam-hint" id="examHint">目前為唯讀模式，如需編輯日期請點選「管理員登入」。</p>
 
     <form id="loginForm" class="login-form" hidden>
@@ -1037,10 +1063,6 @@
     <p class="course-hint" id="chapterHint"></p>
   </section>
 
-  <div class="tool-tabs" id="toolTabs">
-    <button class="tool-tab active" data-tool="comment">觀察記錄與評語</button>
-    <button class="tool-tab" data-tool="prep">備課小幫手</button>
-  </div>
 
   <!-- COMMENT TOOL -->
   <section class="card tool-pane active" id="paneComment">
@@ -1055,6 +1077,8 @@
         <option value="媽媽">媽媽</option>
         <option value="爸爸">爸爸</option>
       </select>
+      <span class="teacher-bar-label">學校信箱</span>
+      <input type="email" id="teacherEmail" placeholder="例：amy.lin@apexagonacademy.org" maxlength="80" autocomplete="email" aria-label="學校信箱，用來直接以學校帳號打開 Gemini">
       <span class="teacher-bar-hint" id="teacherBarHint"></span>
     </div>
 
@@ -1091,6 +1115,7 @@
       </div>
 
       <div id="batchBody" hidden>
+        <div class="batch-reset-note" id="batchResetNote" hidden>名單保留了；上次勾的表現和個別觀察已經清空，請勾這週的狀況。</div>
         <div class="batch-block">
           <div class="batch-label">全班共同表現
             <span class="batch-hint">先勾選多數學生今天的狀況，會自動套用到全班</span>
@@ -1131,7 +1156,7 @@
   </section>
 
   <footer class="app">
-    內容依 IEE 各級數官方課綱（Voc&amp;Sen／Grammar 課綱）整理，句型與字彙不超出所選課次範圍。Level J 因原始教案未逐字列出單字／句型，僅提供教材進度範圍供備課參考。所有草稿請老師確認後再送出聯絡簿。
+    內容依 IEE 各級數官方課綱（單字句型、文法、口說、發音、閱讀）整理，句型與字彙不超出所選課次範圍。Level J 因原始教案未逐字列出單字／句型，僅提供教材進度範圍供備課參考。所有草稿請老師確認後再送出聯絡簿。
   </footer>
 </div>
 
@@ -1829,8 +1854,10 @@ Object.values(COURSE_TAGS).forEach(c=>Object.values(c).forEach(g=>g.items.forEac
 
 let batch = { roster: [], baseline: [] };
 
+function todayStr(){ const d = new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
+let batchWasReset = false;
 function saveBatch(){
-  try{ localStorage.setItem(BATCH_STORAGE_KEY, JSON.stringify(batch)); }catch(e){}
+  try{ localStorage.setItem(BATCH_STORAGE_KEY, JSON.stringify(Object.assign({ day: todayStr() }, batch))); }catch(e){}
 }
 function loadBatch(){
   try{
@@ -1841,6 +1868,14 @@ function loadBatch(){
       batch.roster = d.roster.filter(s=>s && typeof s.name === "string")
         .map(s=>({ name:s.name, tags:Array.isArray(s.tags)?s.tags.filter(t=>TAG_LABEL[t]):[], touched:!!s.touched, note:typeof s.note==="string"?s.note:"" }));
       batch.baseline = Array.isArray(d.baseline) ? d.baseline.filter(t=>TAG_LABEL[t]) : [];
+      // 2026-12-16：不是今天存的，就只留名單；勾選和觀察清空（避免每週都寫「比上週進步」這種舊內容）
+      if(d.day !== todayStr()){
+        const had = batch.baseline.length || batch.roster.some(s=>s.tags.length || s.note);
+        batch.baseline = [];
+        batch.roster.forEach(s=>{ s.tags = []; s.touched = false; s.note = ""; });
+        batchWasReset = !!had;
+        saveBatch();
+      }
     }
   }catch(e){}
 }
@@ -1905,9 +1940,22 @@ function renderRoster(){
     head.innerHTML = `<span class="roster-chevron">▸</span>`
       + `<span class="roster-name">${escapeHtml(s.name)}</span>`
       + `<span class="roster-tags${summary ? "" : " none"}">${summary ? escapeHtml(summary) : "（無標籤，將產生一般性評語）"}</span>`
-      + (s.touched ? `<span class="roster-badge">已調整</span>` : "");
-    head.onclick = ()=> row.classList.toggle("open");
+      + (s.touched ? `<span class="roster-badge">已調整</span>` : "")
+      + `<span class="roster-edit-hint">${row.classList.contains("open") ? "收起" : "調整表現"}</span>`;
+    head.onclick = ()=>{ row.classList.toggle("open"); head.querySelector(".roster-edit-hint").textContent = row.classList.contains("open") ? "收起" : "調整表現"; };
     row.appendChild(head);
+
+    // 個別觀察直接顯示（給 Gemini 寫最需要的就是這一句）
+    const noteWrap = document.createElement("div");
+    noteWrap.className = "roster-note-wrap";
+    const note = document.createElement("textarea");
+    note.className = "roster-note";
+    note.rows = 1;
+    note.placeholder = `${s.name} 這週的個別觀察（建議寫一句，可留空）`;
+    note.value = s.note || "";
+    note.addEventListener("input", ()=>{ s.note = note.value; saveBatch(); });
+    noteWrap.appendChild(note);
+    row.appendChild(noteWrap);
 
     const ed = document.createElement("div");
     ed.className = "roster-editor";
@@ -1920,14 +1968,6 @@ function renderRoster(){
       saveBatch();
       renderRoster();
     });
-    const note = document.createElement("textarea");
-    note.className = "roster-note";
-    note.rows = 2;
-    note.placeholder = "這位學生的個別觀察（可留空）";
-    note.value = s.note || "";
-    note.onclick = e=>e.stopPropagation();
-    note.addEventListener("change", ()=>{ s.note = note.value; saveBatch(); });
-    ed.appendChild(note);
 
     if(s.touched){
       const reset = document.createElement("button");
@@ -1950,6 +1990,8 @@ function renderRoster(){
 function showBatchBody(show){
   document.getElementById("batchBody").hidden = !show;
   document.getElementById("rosterInputBlock").hidden = show;
+  const n = document.getElementById("batchResetNote");
+  if(n) n.hidden = !(show && batchWasReset);
 }
 
 function batchStyle(){
@@ -1998,13 +2040,14 @@ function renderBatchOutput(){
 //   · 缺點採「承認 → 轉折 → 條件 → 預期」四段式
 
 const TEACHER_KEY = "iee_teacher_v1";
-let teacher = { name: "", parent: "爸爸媽媽" };
+let teacher = { name: "", parent: "爸爸媽媽", email: "" };
 
 function loadTeacher(){
   try{
     const d = JSON.parse(localStorage.getItem(TEACHER_KEY) || "{}");
     if(typeof d.name === "string") teacher.name = d.name;
     if(["爸爸媽媽","媽媽","爸爸"].includes(d.parent)) teacher.parent = d.parent;
+    if(typeof d.email === "string") teacher.email = d.email;
   }catch(e){}
 }
 function saveTeacher(){
@@ -2749,6 +2792,278 @@ const GRAMMAR_PARENT = {
 };
 
 // 目前選定的文法單元的家長版內容（無資料時回傳 null，評語退回通用說法）
+// 口說／閱讀／發音課的家長版內容（2026-12-16，依課綱改寫，給「交給 Gemini 寫」用）
+// key 同 GRAMMAR_PARENT：書系代碼＋Level＋"."＋該 Level 內的單元序號；發音以整個區間為單位，key＝書系代碼＋Level
+// topic：這週學了什麼／how：課堂怎麼進行／home：在家可以怎麼陪
+const SPEAKING_PARENT = {
+  "A1.0": { topic:"用 \"It is a/an ...\" 和 \"They are ...\" 說出彩虹的七個顏色，也開始學全校一起唸的 A Plus Chant",
+    how:"先聽音檔、看彩虹圖認識顏色的英文，再跟著老師帶讀句型，最後用書包裡的文具練習造句，例如 \"It is a yellow pencil.\"",
+    home:"可以隨手拿起家裡的東西，請孩子用 \"It is a ...\" 說出它的顏色" },
+  "A3.0": { topic:"用 \"What do you do every day?\" 問答，說出自己每天會做的事",
+    how:"先讓孩子說說每天做什麼，再學句型，接著畫出早上、下午、晚上各做什麼跟同學分享，最後用賓果遊戲練習，要把句子說順才算連線",
+    home:"晚餐時可以問孩子 \"What do you do every day?\"，讓他用英文說一兩件事" },
+  "A4.0": { topic:"玩具店購物對話：用 \"What do you want to buy?\" 和 \"How much is it?\" 問想買什麼、多少錢",
+    how:"先介紹喜歡的玩具、學會說價錢，再拿著假鈔扮演顧客，跟扮演店員的老師買玩具，最後寫下自己的購物清單和同學交換",
+    home:"逛街時可以讓孩子用 \"How much is it?\" 問問看價錢，再用英文說出數字" },
+  "A5.0": { topic:"聊最喜歡的卡通，並看懂電視節目表，用英文說出節目幾點、在哪一台播",
+    how:"先學卡通的英文名稱和 \"What is your favorite cartoon?\"，再看節目表練習問答 \"What time is it on?\"，最後兩人一組，一個人唸、一個人聽寫節目表",
+    home:"可以請孩子用英文介紹他最喜歡的卡通，或一起看看家裡電視有哪些英文頻道" },
+  "A5.1": { topic:"用英文描述動物寶寶的外型，例如 \"Lions have got brown fur and big paws.\"",
+    how:"先看圖猜是哪種動物寶寶，再學 fur、paw、tail、trunk 這些字，最後玩聽句子、排出正確字卡順序的比賽",
+    home:"看到動物圖片時，可以請孩子用一句英文說說牠長什麼樣子" },
+  "P1.0": { topic:"跟唱迪士尼主題曲，練習歌詞的發音，也了解歌詞的中文意思",
+    how:"先跟著音樂唱、對照中文意思，再分組玩聽前奏猜歌名的遊戲，最後分享自己最喜歡的角色和最喜歡的一句歌詞",
+    home:"可以在家放這首歌，請孩子唱給您聽，或說說他最喜歡哪一句" },
+  "P3.0": { topic:"辨認各種動物的叫聲，用 \"What's this sound?\" \"It's the sound of a pig.\" 問答",
+    how:"先自己讀短文、找出文章裡的動物聲音，再由老師提問、孩子回答，練習把整句說完整",
+    home:"可以學一種動物的叫聲，請孩子用 \"It's the sound of a ...\" 回答" },
+  "P4.0": { topic:"點飲料和推薦飲料：說出想喝什麼、冰塊和甜度要怎麼調",
+    how:"先學飲料和冰塊、甜度的說法，再照著便條紙上的內容練習點飲料，最後用 \"I would like to recommend you ...\" 向外國朋友推薦自己最愛的飲料",
+    home:"買飲料時可以請孩子用英文說說看要點什麼、幾分糖" },
+  "P5.0": { topic:"認識各種鞋子，練習在鞋店買鞋的對話，包括尺寸和跟店員的問答",
+    how:"先分享家裡有哪些鞋子，再練習買鞋的情境對話，也學會正確唸出常見的鞋子品牌",
+    home:"出門前可以請孩子用英文說說今天穿的是哪一種鞋" },
+  "P5.1": { topic:"認識消防員、警察、海巡這些幫助別人的職業和他們的交通工具，用 can 和 need 造句",
+    how:"先學 firefighter、police car、coast guard 這些字，再用 \"They can ...\" \"We need ...\" 造句，最後聊聊對海巡、山難救援這些辛苦工作的看法",
+    home:"路上看到消防車或救護車時，可以請孩子用英文說出它的名字和用途" },
+  "L1.0": { topic:"看懂機場的航班時刻表，用英文介紹航班號碼、目的地和起飛時間",
+    how:"先看機場資訊表練習說明航班，再填寫自己的機票，模仿 YouTuber 的口吻介紹這趟旅程",
+    home:"出國或看旅遊影片時，可以請孩子用英文唸唸看航班資訊" },
+  "L3.0": { topic:"認識世界各地的冰淇淋，用 \"I would like a scoop of ...\" 點冰淇淋",
+    how:"先學口味的說法，再介紹義大利 Gelato、泰國炒冰這些特色冰淇淋，最後做班級調查，問大家最喜歡的口味，一起設計冰淇淋店的菜單",
+    home:"可以問孩子 \"What kind of ice cream do you like the most?\"，請他用英文回答" },
+  "L4.0": { topic:"認識奧運項目，用形容詞描述比賽，說出自己對運動的看法",
+    how:"先認識各種奧運項目的英文，再學描述比賽的形容詞，最後每個人分享三個自己有興趣的項目",
+    home:"看運動比賽時，可以請孩子用一個英文形容詞形容那場比賽" },
+  "L5.0": { topic:"認識番茄醬、白醬、青醬三種義大利麵醬，用英文點餐並說出自己的喜好",
+    how:"先學醬料和食材的說法，再照範例對話練習點餐，例如 \"I prefer ..., so I'd like to order ...\"",
+    home:"吃義大利麵時，可以請孩子用英文說說他想點哪一種醬" },
+  "L5.1": { topic:"比較貓和狗：用英文描述牠們的行為、溝通方式和有趣的小知識",
+    how:"先學描述動物行為的單字，再練習說出貓狗怎麼表達情緒，最後分享自己知道的貓科、犬科趣聞",
+    home:"家裡有寵物或看到貓狗時，可以請孩子用英文說說牠在做什麼" },
+  "U1.0": { topic:"英文歌曲 Speechless：跟唱歌詞，找出押韻的字，再分享對這首歌的想法",
+    how:"先聽歌填空、跟著唱，再圈出歌詞裡押韻的字，最後用英文說說這首歌帶給自己的感受",
+    home:"可以一起聽這首歌，請孩子說說他找到哪幾組押韻的字" },
+  "U3.0": { topic:"世界知名的主題樂園：說出想去哪一座、想玩什麼設施，並說明原因",
+    how:"先認識各地主題樂園和遊樂設施，再兩人一組，分享最想玩和最不想玩的設施，練習把理由說清楚",
+    home:"可以問孩子最想去哪一座樂園，請他用英文說一個原因" },
+  "U4.0": { topic:"用更多元的形容詞描述食物，不只會說 yummy、delicious，也練習正確唸出知名品牌名稱",
+    how:"先學描述口感和味道的形容詞，再練習品牌名稱的正確唸法，最後分組比賽，看哪一組在 20 秒內唸對最多",
+    home:"吃東西時可以請孩子用一個 yummy 以外的英文字，形容這道菜的口感" },
+  "U5.0": { topic:"深海的分層，以及住在不同深度的海洋生物，練習用英文說出深度",
+    how:"先認識海洋分成哪幾層、每層有多深，再介紹住在各層的生物，練習完整說出牠住在哪裡",
+    home:"看海洋影片時，可以請孩子用英文說說這種生物大概住在多深的地方" },
+  "U5.1": { topic:"太陽系和各個行星的特色，用最高級句型介紹行星，例如最大、最熱的行星",
+    how:"先學 planet、comet、Jupiter 這些字並流暢唸出來，再用最高級句型練習介紹每顆行星的特點",
+    home:"可以問孩子 \"Which planet is the biggest?\"，請他用完整的英文句子回答" },
+  "S1.0": { topic:"英語口語問答：用英文回答生活和想法的問題，練習清楚表達自己的意見",
+    how:"每題先想好自己的看法再完整回答，接著玩聽答案猜題目、限時快問快答的分組比賽",
+    home:"可以挑一個生活話題問孩子的看法，鼓勵他用英文說出理由" },
+  "S3.0": { topic:"英語口語問答，並認識世界各地不同的英語口音",
+    how:"先練習回答問題、表達意見，再看影片模仿不同口音的語調，比較它們的差別，分享自己比較喜歡哪一種",
+    home:"看英文影片時，可以問孩子聽不聽得出說話的人是哪裡的口音" },
+  "S4.0": { topic:"英語口語問答，並認識世界各國的貨幣",
+    how:"先練習回答問題，再聊聊各國貨幣的價值、最低工資和賺錢的方式，練習用英文說出自己的看法",
+    home:"可以和孩子聊聊零用錢怎麼用，請他用英文說一句自己的想法" },
+  "S5.0": { topic:"英語口語問答，並用英文歌 Something Just Like This 學押韻、改寫歌詞",
+    how:"先練習回答問題，再找出歌詞裡押韻的字，自己改編一段歌詞，最後分享改編後的版本",
+    home:"可以請孩子把他改編的歌詞唱或唸給您聽" },
+  "S5.1": { topic:"讀一篇介紹偉大發明的文章，練習像專業朗讀者一樣流暢、有自信地唸出來",
+    how:"先理解文章內容，順著文章複習被動語態、關係代名詞等文法，再朗讀指定段落，要求唸得清楚、有自信",
+    home:"可以請孩子朗讀一段文章給您聽，聽聽看是不是唸得清楚、有停頓" },
+};
+
+const READING_PARENT = {
+  "A1.0": { topic:"英文繞口令，用學過的自然發音唸出單字，練習發音和流暢度",
+    how:"先慢慢唸、找出每個字的發音，再一次比一次唸得快、唸得順",
+    home:"可以請孩子唸一句繞口令給您聽，看看他能唸得多快" },
+  "A2.0": { topic:"書包裡的文具，用 \"This is my ...\" \"They are my ...\" 介紹自己的東西",
+    how:"先用自然發音唸出文具單字，再分辨一個和很多個時要怎麼說，最後讀懂短文",
+    home:"可以請孩子打開書包，用英文介紹裡面的文具" },
+  "A3.0": { topic:"文具店小偷的故事，讀懂東西放在哪裡，學 in、on、under 這些位置的說法",
+    how:"先複習文具單字，再用自然發音讀懂故事，最後從故事裡找出東西的位置",
+    home:"可以把一樣東西放在桌上或桌下，請孩子用英文說它在哪裡" },
+  "A4.0": { topic:"讀餐廳菜單，學會點餐，也知道不同大小的價錢不一樣",
+    how:"先讀懂菜單上的餐點和價錢，再練習顧客和店員的對話、填點餐單，也學會說 \"but no onions\" 這種不要什麼的說法",
+    home:"外食時可以請孩子看看菜單上有沒有認得的英文" },
+  "A5.0": { topic:"去動物園的文章，認識不同的動物，並找出文章裡的動作和形容詞",
+    how:"先讀懂文章，再把文章裡的動詞和形容詞標出來，認識怎麼用它們描述動物",
+    home:"可以請孩子用一個英文形容詞描述他喜歡的動物" },
+  "P1.0": { topic:"故事 Dark, Dark Wood，練習有語調地朗讀，並學會 ar 的發音",
+    how:"先讀懂故事內容，再圈出有 ar 的字（像 dark），最後跟著語調朗讀整個故事",
+    home:"可以請孩子把故事唸給您聽，聽聽看語調有沒有起伏" },
+  "P2.0": { topic:"斑馬為什麼有條紋：一篇關於動物保護色的科普小文章",
+    how:"先用自然發音讀出生字、記住關鍵字的意思，再理解文章內容，最後練習朗讀",
+    home:"可以請孩子用中文說說斑馬為什麼有條紋，看看他是不是讀懂了" },
+  "P3.0": { topic:"英文數獨，一邊玩數獨一邊讀懂英文說明，熟悉數字和單字",
+    how:"先讀懂遊戲說明，再透過填數獨反覆看到同樣的字，自然記住單字",
+    home:"可以和孩子一起玩一題數獨，請他用英文唸出數字" },
+  "P4.0": { topic:"看懂牛奶的營養標示，認識 calories、protein、calcium 這些字，以及製造日期和有效日期",
+    how:"先讀懂營養標示上的項目和單位，再比較不同乳製品的差別",
+    home:"去超市時可以請孩子找找看包裝上的營養標示和有效日期（EXP）" },
+  "P5.0": { topic:"小紅帽的故事，透過大野狼、奶奶、獵人這些角色學會描述動作的英文",
+    how:"先讀懂故事，再從角色的眼睛、耳朵、嘴巴各有什麼用，學會至少五個動作的說法",
+    home:"可以請孩子用英文說說故事裡大野狼做了什麼" },
+  "L1.0": { topic:"一張從倫敦寄來的明信片，認識明信片的格式和大笨鐘、倫敦眼這些地標",
+    how:"先認識明信片怎麼寫，再用自然發音讀出生字，讀懂內容後回答問題",
+    home:"可以請孩子說說倫敦有哪些地標，或一起寫一張簡單的英文明信片" },
+  "L2.0": { topic:"動物遷徙的文章，了解動物每年為什麼要遷移",
+    how:"先認識 migrate、wetland 這些關鍵字，再讀懂文章、練習有語調地朗讀",
+    home:"看動物影片時，可以和孩子聊聊動物為什麼要搬家" },
+  "L3.0": { topic:"一則國外新聞：疫情期間，水族館的企鵝在館內散步參觀",
+    how:"先看新聞影片了解國外新聞怎麼報導，再讀懂文章、練習朗讀；這篇也讓孩子看見困難時期仍有溫暖的小事",
+    home:"可以請孩子把這則企鵝新聞說給您聽" },
+  "L4.0": { topic:"澳洲野火中的動物新聞，認識環境議題的常見字，也更了解無尾熊、袋鼠這些澳洲動物",
+    how:"先學新聞裡的關鍵字和描述外形的形容詞，再讀懂文章，聊聊野火對動物的影響",
+    home:"可以和孩子聊聊怎麼保護動物和環境" },
+  "L5.0": { topic:"各種形狀的義大利麵，讀懂介紹文章和網友的留言",
+    how:"先認識不同的義大利麵和正確唸法，再讀每則網路留言，找出關鍵的字",
+    home:"可以請孩子說說他最喜歡哪一種形狀的義大利麵，用英文唸出它的名字" },
+  "U1.0": { topic:"地球日的文章，學習環保知識，認識 pollution、plastic 這些關鍵字",
+    how:"先認識關鍵字的意思，再朗讀文章、回答問題",
+    home:"可以和孩子聊聊家裡可以怎麼節約用水、減少塑膠" },
+  "U1.1": { topic:"電話和手機的歷史，認識 invent、communicate 這些字",
+    how:"先認識關鍵字，再讀懂電話是怎麼發明、怎麼演變成手機的，最後朗讀文章",
+    home:"可以和孩子聊聊以前的電話和現在的手機有什麼不同" },
+  "U2.0": { topic:"台灣資源回收的新聞，認識台灣在環保上做了哪些事",
+    how:"先認識 landfill、cardboard 這些關鍵字的意思，再讀懂文章、流暢朗讀",
+    home:"做資源回收時，可以請孩子用英文說出紙類、塑膠、玻璃" },
+  "U2.1": { topic:"垃圾都去哪裡了：認識垃圾怎麼燃燒、掩埋和回收",
+    how:"先認識 burn、bury、recycle 這些字，再讀懂垃圾處理的流程，最後朗讀文章",
+    home:"可以和孩子聊聊丟出去的垃圾最後到了哪裡" },
+  "U3.0": { topic:"雲霄飛車工程師的工作介紹，延伸口說課的主題樂園單元",
+    how:"先認識關鍵字，再讀懂這份工作在做什麼，流暢朗讀並回答問題",
+    home:"可以問問孩子，如果當雲霄飛車工程師，他想設計什麼樣的飛車" },
+  "U3.1": { topic:"籃球的歷史，認識 score、referee、hoop 這些字",
+    how:"先認識關鍵字，再讀懂籃球是怎麼發明的，最後朗讀文章",
+    home:"看球賽時可以請孩子用英文說出得分、裁判這些字" },
+  "U4.0": { topic:"孩子需要寫功課嗎？讀一篇辯論文章，練習表達自己的立場",
+    how:"先讀懂正反兩方的理由，再分組討論、辯論，練習把自己的意見說清楚",
+    home:"可以問孩子覺得功課需不需要，請他說出一個理由" },
+  "U4.1": { topic:"地球上的水，了解海洋、湖泊和淡水各佔多少",
+    how:"先認識 ocean、fresh、percent 這些字，再讀懂文章內容",
+    home:"可以和孩子聊聊為什麼淡水很珍貴" },
+  "U5.0": { topic:"吃什麼對大腦好：一篇關於飲食和健康的長文章",
+    how:"先認識關鍵字，再練習從長文章裡找重點、排列順序和回答問題，也想想自己可以怎麼調整習慣",
+    home:"吃飯時可以請孩子說說文章裡提到哪些對大腦好的食物" },
+  "U5.1": { topic:"鯊魚的文章，認識 attack、tooth、afraid 這些字",
+    how:"先認識關鍵字的意思，再讀懂文章內容",
+    home:"可以請孩子說說他從文章裡學到哪些鯊魚的知識" },
+  "S1.0": { topic:"一位八歲女孩努力實現夢想的勵志故事",
+    how:"先認識關鍵字，再朗讀文章、回答問題，最後分享自己讀完的想法",
+    home:"可以問問孩子，他自己有什麼想努力完成的事" },
+  "S1.1": { topic:"疫情期間大家怎麼在家上班、上課",
+    how:"先認識 social distancing、routine 這些字，再讀懂文章，分享自己在家學習的經驗",
+    home:"可以和孩子聊聊在家學習和到學校上課有什麼不同" },
+  "S2.0": { topic:"常見社群媒體 App 的正確英文唸法",
+    how:"這些名稱常被唸錯，課堂上一個一個確認正確的發音，再讀懂相關內容",
+    home:"可以請孩子唸唸看手機裡幾個 App 的英文名稱" },
+  "S2.1": { topic:"東京奧運獎牌的設計：獎牌是用回收的手機和電子產品做成的",
+    how:"先讀懂文章，再聊聊奧運和環保回收，培養國際視野",
+    home:"可以和孩子聊聊家裡的舊手機可以怎麼回收" },
+  "S3.0": { topic:"年度野生動物攝影獎，得獎者的年紀跟孩子差不多",
+    how:"先朗讀文章、回答問題，再分享讀完的想法；這篇想讓孩子知道，年紀不會限制自己能做的事",
+    home:"可以和孩子一起看幾張得獎照片，請他說說最喜歡哪一張" },
+  "S3.1": { topic:"一位剛上大學的學生和爸媽的 email 往來，學會 email 的開頭和結尾怎麼寫",
+    how:"先讀懂 email 的內容，認識開頭問候和結尾署名的格式，也複習文章裡用到的文法",
+    home:"可以請孩子試著用英文寫一封簡單的 email 給家人" },
+  "S4.0": { topic:"四種讓人驚嘆的極限運動",
+    how:"先記住關鍵字的意思，再讀懂文章、朗讀，最後分享自己想不想嘗試",
+    home:"可以問孩子最想挑戰哪一種運動，請他說說原因" },
+  "S4.1": { topic:"長大後想做什麼工作的小故事，結合聽力和閱讀",
+    how:"先聽故事，再讀文章確認自己聽懂了多少，用比較簡單的聽力建立信心",
+    home:"可以問孩子長大想做什麼，請他用英文說一句" },
+  "S5.0": { topic:"女孩溜滑板的文章，討論性別刻板印象，也認識衣索比亞的文化",
+    how:"先讀懂文章和關鍵字，再討論女生能不能溜滑板這類刻板印象，練習有理由地表達看法",
+    home:"可以和孩子聊聊有沒有遇過「男生才能、女生才能」的說法" },
+  "S5.1": { topic:"家人支持不同球隊的小故事，想想和家人意見不同時怎麼辦",
+    how:"先聽故事再讀文章，確認自己聽懂了多少，最後討論怎麼面對和家人的意見分歧",
+    home:"可以和孩子聊聊家裡意見不一樣時，大家通常怎麼處理" },
+};
+
+const PHONICS_PARENT = {
+  "A1": { topic:"26 個字母的名稱和發音，聽到發音要能馬上說出是哪個字母",
+    how:"老師帶著一個字母一個字母唸，特別注意 F、H、L、M、N、W、X 這些容易唸錯的字母，再用快問快答練反應",
+    home:"可以隨手指一個字母，請孩子唸出它的發音" },
+  "A2": { topic:"短母音 a、e、i、o、u，學會把字拆開唸再拼回來，例如 c-a-p 是 cap",
+    how:"先聽每個短母音的發音，再練習把單字拆成一個個音、再合起來唸",
+    home:"可以唸一個簡單的字，例如 bed，請孩子拆成 b-e-d 唸給您聽" },
+  "A3": { topic:"長母音 a_e、e_e、i_e，以及和短母音的比較，例如 cap 和 cape、kit 和 kite",
+    how:"先注意每個母音的嘴型，再成對比較長短母音，聽出它們的差別",
+    home:"可以唸 kit 和 kite，請孩子說說哪一個是長母音" },
+  "A4": { topic:"長母音 o_e、u_e，並分辨 k 和 qu、ch 和 sh 的發音",
+    how:"先複習學過的長短母音，再成對練習聽起來很像的 ch 和 sh，分辨它們的差別",
+    home:"可以唸 ship 和 chip，請孩子聽聽看是哪一個" },
+  "A5": { topic:"th 的兩種發音、ph 發 f 的音，並把五個長短母音完整複習一次",
+    how:"先練習 th 舌頭輕碰牙齒的發音，再複習所有長短母音的對照",
+    home:"可以請孩子唸 three、this，注意舌頭有沒有放在牙齒中間" },
+  "P1": { topic:"長母音的各種拼法，例如 ay、ai、ee、ea、igh、oa，並分辨短母音、長母音和雙母音",
+    how:"把同一個長母音的不同拼法放在一起比較，再練習 y 在字尾的兩種唸法",
+    home:"可以請孩子找找繪本裡有 ee 或 ay 的字唸給您聽" },
+  "P2": { topic:"子音和 l、r 連在一起的發音，例如 bl、pl、gl、br、tr、dr",
+    how:"先分開唸兩個子音，再慢慢連起來，用 blue、plant、train、frog 這些字練習",
+    home:"可以請孩子唸 train、frog，聽聽看兩個子音有沒有連順" },
+  "P3": { topic:"sp、st、sk 這類子音組合，以及 ou、ow、au、aw 的發音",
+    how:"先練習 s 開頭的子音組合，也學 sp、st、sk 唸起來會像 sb、sd、sg 的規則",
+    home:"可以請孩子唸 spider、stone，聽聽看唸得順不順" },
+  "P4": { topic:"oi、oy、oo，以及要捲舌的 ar、or、er、ir、ur",
+    how:"先學 oi 和 oy 發音一樣、只是位置不同，再練習 er、ir、ur 三個都要捲舌",
+    home:"可以請孩子唸 boy、bird，注意捲舌的音有沒有發出來" },
+  "P5": { topic:"總複習：捲舌的 ar、or、er、ir、ur，以及 ch 和 sh",
+    how:"把這個階段學過的發音規則整理一次，成對比較容易混淆的音",
+    home:"可以請孩子唸幾個有 ar、er 的字，看看還記不記得" },
+  "L1": { topic:"air、ear、ore 這些組合的發音，以及 c 什麼時候發 k、什麼時候發 s",
+    how:"先學各種組合的唸法，再分辨 c 在 ce、ci、cy 時要發 s 的音",
+    home:"可以唸 cat 和 city，請孩子說說兩個 c 的發音有什麼不同" },
+  "L2": { topic:"g 什麼時候發 g、什麼時候發 j 的音，以及 nd、nt、ng、nk 結尾的字",
+    how:"先比較 g 的兩種發音，再練習字尾 ng、nk 這些容易唸含糊的音",
+    home:"可以請孩子唸 king、pink，聽聽看字尾有沒有唸清楚" },
+  "L3": { topic:"有聲和無聲的子音，以及複數 s、es 結尾的三種唸法",
+    how:"先摸喉嚨感覺有沒有震動，分辨有聲、無聲，再練習 dogs、cats、watches 結尾的不同唸法",
+    home:"可以請孩子唸 dogs 和 cats，聽聽看結尾的 s 是不是唸得不一樣" },
+  "L4": { topic:"不發音的字母（像 know 的 k），以及 -ment、-tion、-sion 結尾的字",
+    how:"唸之前先把不發音的字母劃掉，再練習 -tion、-sion 的唸法，也認識這類結尾通常是名詞",
+    home:"可以請孩子唸 know、light，看看他記不記得哪個字母不發音" },
+  "L5": { topic:"ie 和 ei 的拼法，同樣的拼法在不同的字會有不同的唸法",
+    how:"把 pie、movie 這類字分組比較，一個一個記住它們的唸法",
+    home:"可以請孩子唸 pie 和 movie，說說兩個 ie 的發音一樣嗎" },
+  "U1": { topic:"KK 音標的子音符號，例如 [p] [b] [t] [d] [θ] [ð]，並分辨有聲和無聲子音",
+    how:"先認識每個音標符號，再成對練習有聲和無聲的子音，學會看音標唸出單字",
+    home:"可以請孩子看字典上的音標，試著唸出一個新單字" },
+  "U2": { topic:"更多 KK 音標的子音符號，例如 [ʃ] [tʃ] [ŋ]，並複習有聲和無聲子音",
+    how:"先認識新的音標符號，再複習有聲、無聲子音的差別",
+    home:"可以請孩子看音標唸唸看 she、chair 這類字" },
+  "U3": { topic:"音標裡容易混淆的音：[l] 和 [r]、[i] 和 [ɪ]、[e]、[ɛ] 和 [æ]",
+    how:"成對比較聽起來很像的音，並對照它們常見的拼法",
+    home:"可以唸 sheep 和 ship，請孩子聽出哪一個是長音" },
+  "U4": { topic:"音標裡容易混淆的母音：[ɑ] 和 [ʌ]、[ɔ] 和 [o]、[ʊ] 和 [u]",
+    how:"用 son 和 sun、cook 和 blue 這類字成對比較，並對照它們常見的拼法",
+    home:"可以請孩子唸 cook 和 blue，聽聽看 oo 的音是不是一短一長" },
+  "U5": { topic:"音標裡的弱音 [ə]、捲舌音 [ɝ] [ɚ]，以及雙母音 [aɪ] [aʊ] [ɔɪ]",
+    how:"先認識捲舌音出現在字的哪個位置，例如 nurse 和 teacher，再練習雙母音的滑音",
+    home:"可以請孩子唸 teacher、doctor，注意字尾的捲舌" },
+};
+
+// 口說／閱讀選了單元時回傳家長版內容，沒選就回 null（不猜）；發音以整個區間為單位
+function parentCtx(){
+  const table = { speaking:SPEAKING_PARENT, reading:READING_PARENT, phonics:PHONICS_PARENT }[activeCourse];
+  if(!table) return null;
+  const lv = currentLevel();
+  let lvKey;
+  if(lv.code === "U"){
+    const r = U_LEVEL_RANGES[state.uLevelIdx];
+    if(!r) return null;
+    lvKey = r.level;
+  } else {
+    lvKey = currentUnit().level;
+  }
+  const sub = currentSubUnit();
+  // 發音課綱本來就以整個區間寫，選不選 Unit 都用同一份
+  if(activeCourse === "phonics") return table[`${lv.code}${lvKey}`] || null;
+  if(!sub || sub.kind !== "entry") return null;
+  return table[`${lv.code}${lvKey}.${sub.idx}`] || null;
+}
+
 function grammarCtx(){
   if(activeCourse !== "grammar") return null;
   const lv = currentLevel();
@@ -4028,8 +4343,8 @@ function renderChapterSection(){
   }
 
   const hint = document.getElementById("chapterHint");
-  if(isComment && activeCourse !== "vocsen"){
-    hint.textContent = "評語的語言焦點取自單字句型課綱，因此仍需選擇課次。";
+  if(isComment && activeCourse !== "vocsen" && getSubUnits().length){
+    hint.textContent = "選了單元，評語會講到這個單元的內容；選「全部」就只寫課堂表現。";
   } else if(!isComment && activeCourse === "phonics"){
     hint.textContent = "發音課綱以整個單元區間撰寫，選定單元只會篩出該單元的範例單字，其餘欄位為區間共用內容。";
   } else {
@@ -4212,6 +4527,7 @@ const db = firebase.database();
 const auth = firebase.auth();
 
 const examRows = Array.from(document.querySelectorAll(".exam-date-row")).map(row=>({
+  el: row,
   level: row.dataset.level,
   input: row.querySelector(".exam-date-input"),
   rangeInput: row.querySelector(".exam-range-input"),
@@ -4232,6 +4548,7 @@ FIELD_PATHS.forEach(({path, key})=>{
         el.value = data["level"+row.level] || "";
       }
     });
+    renderExamSummary();
     if(state.tool === "prep") renderPrepTool();
   }, err=>{
     // 讀取失敗（通常是 Firebase Database Rules 尚未開放此路徑的公開讀取）
@@ -4241,6 +4558,51 @@ FIELD_PATHS.forEach(({path, key})=>{
     });
   });
 });
+
+
+// ── 課程期間摘要：今天落在哪個 Level、階級考是不是在進行中（2026-12-16）──
+function parseMD(t){ const m = /(\d{1,2})\s*\/\s*(\d{1,2})/.exec(t || ""); return m ? [+m[1], +m[2]] : null; }
+function rangeHit(str, today){
+  const parts = String(str || "").split(/\s*[-–—～~至到]\s*/);
+  const a = parseMD(parts[0]), b = parseMD(parts[1] || parts[0]);
+  if(!a || !b) return false;
+  const Y = today.getFullYear();
+  for(const off of [-1, 0]){
+    const st = new Date(Y + off, a[0] - 1, a[1]);
+    const en = new Date(Y + off + ((b[0] < a[0]) ? 1 : 0), b[0] - 1, b[1], 23, 59);
+    if(today >= st && today <= en) return true;
+  }
+  return false;
+}
+function renderExamSummary(){
+  const box = document.getElementById("examSummary");
+  if(!box) return;
+  const today = new Date();
+  let cur = null;
+  examRows.forEach(r=>{
+    const hit = rangeHit(r.rangeInput.value, today);
+    r.el.classList.toggle("now", hit);
+    if(hit && !cur) cur = r;
+  });
+  if(!cur){
+    const any = examRows.some(r=>r.rangeInput.value);
+    box.innerHTML = any ? "今天不在任何一個 Level 的課程期間" : "還沒有設定日期";
+    return;
+  }
+  const ex = cur.input.value;
+  const examNow = ex && rangeHit(ex, today);
+  box.innerHTML = `目前：Level ${cur.level}（${escapeHtml(cur.rangeInput.value)}）`
+    + (examNow ? `<span class="now-exam">階級考進行中</span>` : "")
+    + `<span class="sub">階級考：${ex ? escapeHtml(ex) : "尚未設定"}</span>`;
+}
+function setExamOpen(open){
+  const card = document.querySelector(".exam-card");
+  card.classList.toggle("open", open);
+  const b = document.getElementById("examMoreBtn");
+  b.setAttribute("aria-expanded", String(open));
+  b.textContent = open ? "收起 ▴" : "看全部日期 ▾";
+}
+document.getElementById("examMoreBtn").addEventListener("click", ()=> setExamOpen(!document.querySelector(".exam-card").classList.contains("open")));
 
 let isAdmin = false;
 auth.onAuthStateChanged(user=>{
@@ -4256,6 +4618,7 @@ auth.onAuthStateChanged(user=>{
     : "目前為唯讀模式，如需編輯日期請點選「管理員登入」。";
   document.getElementById("loginForm").hidden = true;
   document.getElementById("loginError").textContent = "";
+  if(isAdmin) setExamOpen(true);
 });
 
 examRows.forEach(row=>{
@@ -4268,6 +4631,7 @@ examRows.forEach(row=>{
 });
 
 document.getElementById("adminToggleBtn").addEventListener("click", ()=>{
+  setExamOpen(true);
   document.getElementById("loginForm").hidden = false;
 });
 document.getElementById("loginCancelBtn").addEventListener("click", ()=>{
@@ -4325,6 +4689,10 @@ document.getElementById("genBatchBtn").addEventListener("click", renderBatchOutp
 // 不呼叫任何 API：把課程內容、勾選的表現、老師觀察和寫法規則整理成一段請求，
 // 複製後打開學校帳號的 Gemini，老師自己貼上送出（免費、資料留在學校帳號裡）。
 const GEMINI_URL = "https://gemini.google.com/app";
+const SCHOOL_DOMAIN = "@apexagonacademy.org";
+function schoolEmailOk(){ return /^[^\s@]+@apexagonacademy\.org$/i.test(teacher.email || ""); }
+// 填了學校信箱，就直接用那個帳號打開 Gemini（瀏覽器同時登入私人帳號時也不會開錯）
+function geminiUrl(){ return schoolEmailOk() ? `${GEMINI_URL}?authuser=${encodeURIComponent(teacher.email)}` : GEMINI_URL; }
 const GEM_GROUP = 8;
 
 function gemTagLabels(ids){
@@ -4338,9 +4706,9 @@ function gemLessonInfo(){
   const out = [];
   out.push(`- 級數與進度（補習班內部用，不要寫進訊息）：${selectionDescription()}`);
   out.push(`- 科目：${(COURSE_META[activeCourse] || {}).label || ""}`);
-  const gctx = grammarCtx();
+  const gctx = grammarCtx() || parentCtx();
   if(gctx){
-    out.push(`- 這週教的文法：${gctx.topic}`);
+    out.push(`- ${activeCourse === "grammar" ? "這週教的文法" : "這週學的內容"}：${gctx.topic}`);
     if(gctx.how)  out.push(`- 課堂怎麼進行：${gctx.how}`);
     if(gctx.home) out.push(`- 在家可以怎麼陪：${gctx.home}`);
     if(gctx.slip) out.push(`- 孩子常犯的錯：${gctx.slip}`);
@@ -4378,7 +4746,7 @@ const GEM_RULES = [
     "長度和排版照【學生】裡「這則的排版」寫（老師會跟同一位家長聯絡很多次，所以每次的排版都不一樣），字數不要超過指定的上限。不要條列、不要小標題、不要粗體。",
     "前後要接得起來：下一行要承接上一行，不要每行各說各話；每行的開頭也不要都一樣。",
     "語氣溫和、真誠，不要太口語。句尾的「喔、唷」全文最多一次；驚嘆號最多兩個；emoji 全文最多 1 個（也可以不用），不要每行都放。",
-    "孩子的名字全文出現 3～4 次就好，不要連續好幾行都用名字開頭。",
+    "孩子的名字全文出現 3～4 次就好，不要連續好幾行都用名字開頭。提到孩子時用名字或「他」，不要從名字猜性別改用「她」（除非老師的觀察裡就寫「她」）。",
     "不要用「不僅」「不只…也…」「此外」「總而言之」「旅程」「讓我們一起」「無疑」「值得一提的是」「更上一層樓」「越來越道地」這類說法。",
   ]],
   ["二、以老師、教育者的立場來寫", [
@@ -4397,7 +4765,7 @@ const GEM_RULES = [
 function gemRulesText(multi){
   let n = 0;
   const out = GEM_RULES.map(([head, items])=> head + "\n" + items.map(r=>`${++n}. ${r}`).join("\n"));
-  if(multi) out.push(`${++n}. 每則開頭先單獨一行寫【學生名字】，再寫訊息。每則的開頭、順序和用詞都要不一樣，不要看得出是同一個模板。`);
+  if(multi) out.push(`${++n}. 每則開頭先單獨一行寫【學生名字】，再寫訊息；每則寫完後單獨一行放「──────」再接下一則，方便老師分開複製。每則的開頭、順序和用詞都要不一樣，不要看得出是同一個模板。`);
   return out.join("\n\n");
 }
 
@@ -4433,17 +4801,24 @@ function gemOpeners(nm, p, t){
     `「${p}好～想跟您聊聊 ${N} 這週的英文課」（不用再自我介紹）`,
   ];
 }
+// 同一次全班請求裡，已經分給前面學生的排版／開頭（同一批的訊息也要長得不一樣）
+let gemBatchUsed = { l:[], o:[] };
 function gemPickStyle(name){
   const key = (name || "").trim();
   let m = {};
   try{ m = JSON.parse(localStorage.getItem(GEM_STYLE_KEY) || "{}"); }catch(e){}
   const rec = (key && m[key]) || { l:[], o:[] };
-  const choose = (n, recent, keep)=>{
-    const pool = Array.from({length:n}, (_, i)=>i).filter(i=>!recent.slice(0, keep).includes(i));
-    return pick(pool.length ? pool : Array.from({length:n}, (_, i)=>i));
+  const choose = (n, recent, keep, used)=>{
+    const all = Array.from({length:n}, (_, i)=>i);
+    const notRecent = all.filter(i=>!recent.slice(0, keep).includes(i));
+    // 先避開這位學生最近用過的；再盡量不跟同一批前面的學生重複（用完一輪才重來）
+    const usedNow = used.slice(-(n - 1));
+    const best = notRecent.filter(i=>!usedNow.includes(i));
+    return pick(best.length ? best : (notRecent.length ? notRecent : all));
   };
-  const l = choose(GEM_LAYOUTS.length, rec.l || [], 3);
-  const o = choose(5, rec.o || [], 2);
+  const l = choose(GEM_LAYOUTS.length, rec.l || [], 3, gemBatchUsed.l);
+  const o = choose(5, rec.o || [], 2, gemBatchUsed.o);
+  gemBatchUsed.l.push(l); gemBatchUsed.o.push(o);
   if(key){
     m[key] = { l:[l].concat((rec.l || []).filter(x=>x !== l)).slice(0, 4), o:[o].concat((rec.o || []).filter(x=>x !== o)).slice(0, 3) };
     try{ localStorage.setItem(GEM_STYLE_KEY, JSON.stringify(m)); }catch(e){}
@@ -4467,6 +4842,7 @@ function gemStudentBlock(st, i){
 
 function gemPrompt(students){
   const multi = students.length > 1;
+  gemBatchUsed = { l:[], o:[] };
   const who = teacher.name ? teacher.name : "（老師沒有填署名，自我介紹時不要寫名字，只說「我是孩子的英文老師」）";
   const parts = [];
   parts.push(multi
@@ -4482,7 +4858,7 @@ function gemPrompt(students){
   return parts.join("\n\n");
 }
 
-function gemCard(prompts, area, warn){
+function gemCard(prompts, area, warn, batchMode){
   const card = document.createElement("div");
   card.className = "output-card gem-card";
   const many = prompts.length > 1;
@@ -4490,9 +4866,10 @@ function gemCard(prompts, area, warn){
     <div class="out-head"><span class="style-name">✨ 已複製${many ? "第 1 組" : ""}給 Gemini 的請求</span></div>
     ${warn ? `<div class="gem-warn">${escapeHtml(warn)}</div>` : ""}
     <ol>
-      <li>已在新分頁打開 Gemini（右上角要是學校帳號 <b>@apexagonacademy.org</b>；沒有打開的話<a href="${GEMINI_URL}" target="_blank" rel="noopener">點這裡</a>）</li>
+      <li>已在新分頁打開 Gemini（${schoolEmailOk() ? `用學校帳號 <b>${escapeHtml(teacher.email)}</b>` : `右上角要是學校帳號 <b>${SCHOOL_DOMAIN}</b>；在上方「學校信箱」填一次，之後就會直接用學校帳號打開`}；沒有打開的話<a href="${geminiUrl()}" target="_blank" rel="noopener">點這裡</a>）</li>
       <li>在輸入框貼上（Mac 按 ⌘V、Windows 按 Ctrl+V），送出</li>
       <li>不滿意可以直接跟 Gemini 說，例如「短一點」「語氣再溫和一點」「第二段改掉」</li>
+      ${batchMode ? `<li>Gemini 寫好後，每則最上面有【學生名字】、最下面有一條「──────」；複製名字下一行到那條線之前，就是那位學生的訊息</li>` : ""}
       ${many ? `<li>人數比較多，分成 ${prompts.length} 組；第 1 組寫完，再按下面「複製第 2 組」貼到同一個對話</li>` : ""}
     </ol>
     <div class="gem-btns"></div>
@@ -4520,8 +4897,8 @@ function gemSend(students, areaId){
       ? "有學生沒有勾表現、也沒有寫觀察，Gemini 只能寫得很籠統；建議每位至少寫一句觀察。"
       : "沒有勾表現、也沒有寫觀察，Gemini 只能寫得很籠統；建議至少寫一句你看到的事。") : "";
   copyText(prompts[0]);
-  window.open(GEMINI_URL, "_blank", "noopener");
-  gemCard(prompts, area, warn);
+  window.open(geminiUrl(), "_blank", "noopener");
+  gemCard(prompts, area, warn, students.length > 1);
 }
 
 document.getElementById("gemBtn").addEventListener("click", ()=>{
@@ -4545,7 +4922,9 @@ document.getElementById("batchStyleRow").addEventListener("change", ()=>{
 loadTeacher();
 document.getElementById("teacherName").value = teacher.name;
 document.getElementById("parentHonorific").value = teacher.parent;
+document.getElementById("teacherEmail").value = teacher.email;
 function onTeacherChange(){
+  teacher.email = document.getElementById("teacherEmail").value.trim();
   teacher.name = document.getElementById("teacherName").value.trim();
   teacher.parent = document.getElementById("parentHonorific").value;
   saveTeacher();
@@ -4555,6 +4934,7 @@ function onTeacherChange(){
 }
 document.getElementById("teacherName").addEventListener("change", onTeacherChange);
 document.getElementById("parentHonorific").addEventListener("change", onTeacherChange);
+document.getElementById("teacherEmail").addEventListener("change", onTeacherChange);
 
 loadBatch();
 if(batch.roster.length){
