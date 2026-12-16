@@ -1002,6 +1002,27 @@
   /* 鍵盤操作時看得到目前在哪個按鈕 */
   .level-chip:focus-visible, .course-chip:focus-visible, .unit-item:focus-visible, .chapter-chip:focus-visible,
   .tag-chip:focus-visible, .roster-head:focus-visible{ outline:2px solid var(--coral); outline-offset:2px; }
+  .msg-type-bar{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; padding:10px 12px; margin-bottom:12px; background:var(--bg); border:1px solid var(--line); border-radius:10px; }
+  .msg-type-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .mt-btn{ border:1.5px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px; padding:5px 13px; font-size:13px; font-family:var(--sans); cursor:pointer; }
+  .mt-btn.active{ background:var(--plum, #4A4060); border-color:var(--plum, #4A4060); color:#fff; }
+  .mt-btn:focus-visible{ outline:2px solid var(--coral); outline-offset:2px; }
+  .msg-type-hint{ flex-basis:100%; font-size:12px; color:var(--warn-ink); }
+  .msg-type-hint:empty, .msg-type-tip:empty{ display:none; }
+  .msg-type-tip{ flex-basis:100%; font-size:12px; color:var(--ink-soft); }
+  .makeup-date{ display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--ink-soft); }
+  .makeup-date[hidden], .single-exam[hidden]{ display:none; }
+  .makeup-date{ flex:1 1 260px; }
+  .makeup-date span{ flex:none; }
+  .makeup-date input{ border:1px solid var(--line); border-radius:8px; padding:5px 9px; font-size:13px; min-width:0; flex:1; background:var(--surface); color:var(--ink); font-family:var(--sans); }
+  .single-exam{ margin-bottom:14px; }
+  .exam-inputs{ display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; }
+  .exam-inputs-label{ font-size:12px; color:var(--ink-soft); }
+  .exam-grade{ display:flex; align-items:center; gap:4px; font-size:12.5px; color:var(--ink-soft); }
+  .exam-grade select{ border:1px solid var(--line); border-radius:8px; padding:3px 4px; font-size:13px; background:var(--surface); color:var(--ink); }
+  .exam-grade select.pass{ border-color:#3E9A4C; color:#2c6e37; }
+  .exam-grade select.fail{ border-color:#F2B33D; background:#FFF6E0; color:#5C3D00; }
+  .roster-exam{ padding:0 12px 10px; }
   .batch-reset-note{ background:var(--warn-bg); color:var(--warn-ink); border-radius:10px; padding:8px 12px; font-size:12.5px; margin-bottom:10px; }
   #teacherEmail{ min-width:0; flex:1 1 220px; border:1px solid var(--line); border-radius:12px; padding:7px 10px; font-size:13px; background:var(--surface); color:var(--ink); font-family:var(--sans); }
   #teacherEmail:focus{ outline:none; border-color:var(--accent); }
@@ -1090,6 +1111,19 @@
       <span class="teacher-bar-hint" id="teacherBarHint"></span>
     </div>
 
+    <div class="msg-type-bar" id="msgTypeBar">
+      <span class="teacher-bar-label">訊息類型</span>
+      <div class="msg-type-chips" id="msgTypeChips" role="group" aria-label="訊息類型">
+        <button type="button" class="mt-btn active" data-type="weekly">一般週報</button>
+        <button type="button" class="mt-btn" data-type="preexam">考前提醒</button>
+        <button type="button" class="mt-btn" data-type="postexam">考後成績</button>
+        <button type="button" class="mt-btn" data-type="makeup">補考通知</button>
+      </div>
+      <label class="makeup-date" id="makeupDateWrap" hidden><span>補考日期</span><input type="text" id="makeupDate" placeholder="例：1/6（二）Library Time，可留空" maxlength="40"></label>
+      <div class="msg-type-hint" id="msgTypeHint"></div>
+      <div class="msg-type-tip" id="msgTypeTip"></div>
+    </div>
+
     <div class="mode-toggle" id="commentModeToggle">
       <button class="mode-btn active" data-mode="single">單人</button>
       <button class="mode-btn" data-mode="batch">全班批次</button>
@@ -1103,6 +1137,7 @@
         <textarea id="ownNote" rows="2" placeholder="老師的個別觀察（可留空）—— 例：好勝心蠻強，寫錯會有點小挫折，但很快就調整回來"></textarea>
       </div>
 
+      <div id="singleExam" class="single-exam" hidden></div>
       <div id="tagGroups"></div>
 
       <button class="primary" id="genBtn">產生評語草稿</button>
@@ -1115,7 +1150,7 @@
     <div id="batchMode" hidden>
       <div class="batch-block" id="rosterInputBlock">
         <div class="batch-label">班級名單</div>
-        <textarea id="rosterInput" rows="5" placeholder="貼上學生姓名，一行一位&#10;例如：&#10;小明&#10;小華&#10;小美"></textarea>
+        <textarea id="rosterInput" rows="5" placeholder="貼上學生姓名，一行一位；也可以直接貼從課表看板複製的整班表格&#10;例如：&#10;Mia&#10;Ben&#10;Leo"></textarea>
         <div class="batch-row-btns">
           <button class="primary" id="loadRosterBtn">建立名單</button>
           <span class="batch-hint" id="rosterInputHint"></span>
@@ -1874,13 +1909,14 @@ function loadBatch(){
     const d = JSON.parse(raw);
     if(d && Array.isArray(d.roster)){
       batch.roster = d.roster.filter(s=>s && typeof s.name === "string")
-        .map(s=>({ name:s.name, tags:Array.isArray(s.tags)?s.tags.filter(t=>TAG_LABEL[t]):[], touched:!!s.touched, note:typeof s.note==="string"?s.note:"" }));
+        .map(s=>({ name:s.name, tags:Array.isArray(s.tags)?s.tags.filter(t=>TAG_LABEL[t]):[], touched:!!s.touched, note:typeof s.note==="string"?s.note:"",
+          grades:(s.grades && typeof s.grades==="object") ? s.grades : {}, weak:Array.isArray(s.weak) ? s.weak : [] }));
       batch.baseline = Array.isArray(d.baseline) ? d.baseline.filter(t=>TAG_LABEL[t]) : [];
       // 2026-12-16：不是今天存的，就只留名單；勾選和觀察清空（避免每週都寫「比上週進步」這種舊內容）
       if(d.day !== todayStr()){
         const had = batch.baseline.length || batch.roster.some(s=>s.tags.length || s.note);
         batch.baseline = [];
-        batch.roster.forEach(s=>{ s.tags = []; s.touched = false; s.note = ""; });
+        batch.roster.forEach(s=>{ s.tags = []; s.touched = false; s.note = ""; s.grades = {}; s.weak = []; });
         batchWasReset = !!had;
         saveBatch();
       }
@@ -1964,6 +2000,12 @@ function renderRoster(){
     note.addEventListener("input", ()=>{ s.note = note.value; saveBatch(); });
     noteWrap.appendChild(note);
     row.appendChild(noteWrap);
+    if(msgType && msgType !== "weekly"){
+      const ex = document.createElement("div");
+      ex.className = "roster-exam";
+      row.appendChild(ex);
+      renderExamInputs(ex, s);
+    }
 
     const ed = document.createElement("div");
     ed.className = "roster-editor";
@@ -2014,7 +2056,9 @@ function renderBatchOutput(){
   batchSignature = selectionSignature();
 
   const style = batchStyle();
-  const results = batch.roster.map(s=>({ name:s.name, text:generateComment(style, s.name, s.tags, s.note || "") }));
+  const results = batch.roster.map(s=>({ name:s.name, text: msgType === "weekly"
+    ? generateComment(style, s.name, s.tags, s.note || "")
+    : examMessage(msgType, s) }));
 
   const head = document.createElement("div");
   head.className = "batch-out-head";
@@ -3856,7 +3900,9 @@ function renderOutput(){
   area.innerHTML = "";
   outputSignature = selectionSignature();
   [["message","家長訊息版"]].forEach(([style,label])=>{
-    const text = generateComment(style);
+    const vis0 = visibleTagIds();
+    const text = msgType === "weekly" ? generateComment(style)
+      : examMessage(msgType, { name:document.getElementById("studentName").value, note:(document.getElementById("ownNote") || {}).value || "", grades:single.grades, weak:single.weak, tags:Array.from(state.selectedTags).filter(id=>vis0.has(id)) });
     const card = document.createElement("div");
     card.className = "output-card";
     card.innerHTML = `
@@ -4504,6 +4550,7 @@ function prepPlainText(){
 }
 
 function renderAll(){
+  if(msgType && msgType !== "weekly" && single){ renderExamInputs(document.getElementById("singleExam"), single); }
   renderLevels();
   renderUnits();
   renderCourseRow();
@@ -4564,6 +4611,7 @@ FIELD_PATHS.forEach(({path, key})=>{
       }
     });
     renderExamSummary();
+    applyAutoMsgType();
     if(state.tool === "prep") renderPrepTool();
   }, err=>{
     // 讀取失敗（通常是 Firebase Database Rules 尚未開放此路徑的公開讀取）
@@ -4708,9 +4756,28 @@ document.getElementById("commentModeToggle").addEventListener("click", e=>{
   document.getElementById("batchMode").hidden = mode !== "batch";
 });
 
+// 名單：可以一行一位，也可以直接貼從課表看板／試算表複製的表格（有 Tab 分欄的列，取英文名那一欄）
+function parseRoster(raw){
+  const HEAD = /^(姓名|中文名|英文名|英文姓名|Name|English Name|No\.?|座號|學號|班級|級數|性別|編號|#)$/i;
+  const out = [];
+  String(raw || "").split(/\r?\n/).forEach(line=>{
+    if(!line.trim()) return;
+    if(line.includes("\t")){
+      const cells = line.split("\t").map(c=>c.trim()).filter(Boolean);
+      if(!cells.length || cells.every(c=>HEAD.test(c))) return;
+      const en = cells.find(c=>/^[A-Za-z][A-Za-z .'\-]{0,30}$/.test(c) && !HEAD.test(c));
+      const zh = cells.find(c=>/^[\u4e00-\u9fff]{2,4}$/.test(c));
+      const pick = en || zh;
+      if(pick) out.push(pick);
+    } else {
+      line.split(/[,，、]/).map(x=>x.trim()).filter(x=>x && !HEAD.test(x)).forEach(x=>out.push(x));
+    }
+  });
+  return Array.from(new Set(out));
+}
 document.getElementById("loadRosterBtn").addEventListener("click", ()=>{
   const raw = document.getElementById("rosterInput").value;
-  const names = raw.split(/[\n,，、]/).map(s=>s.trim()).filter(Boolean);
+  const names = parseRoster(raw);
   const hint = document.getElementById("rosterInputHint");
   if(!names.length){
     hint.textContent = "請先輸入至少一位學生姓名。";
@@ -4719,7 +4786,7 @@ document.getElementById("loadRosterBtn").addEventListener("click", ()=>{
   // 已存在的學生保留原本的標籤設定
   const prev = {};
   batch.roster.forEach(s=>{ prev[s.name] = s; });
-  batch.roster = names.map(n=> prev[n] || ({ name:n, tags:batch.baseline.slice(), touched:false, note:"" }));
+  batch.roster = names.map(n=> prev[n] || ({ name:n, tags:batch.baseline.slice(), touched:false, note:"", grades:{}, weak:[] }));
   hint.textContent = "";
   saveBatch();
   renderBaselineTags();
@@ -4752,6 +4819,7 @@ function gemTagLabels(ids){
 }
 
 function gemLessonInfo(){
+  if(msgType !== "weekly") return gemExamInfo();
   const out = [];
   out.push(`- 級數與進度（補習班內部用，不要寫進訊息）：${selectionDescription()}`);
   out.push(`- 科目：${(COURSE_META[activeCourse] || {}).label || ""}`);
@@ -4791,7 +4859,7 @@ function gemLessonInfo(){
 const GEM_RULES = [
   ["一、看不出是 AI 寫的，讀起來要順", [
     "像老師平常傳給家長、親手打的訊息。開頭照【學生】裡指定的方式打招呼；之後老師一律自稱「老師」，不要再用「我」。",
-    "用「這週」，不要用「這次」「本週」。",
+    "用「這週」，不要用「這次」「本週」（講階級考時可以說「這次階級考」）。",
     "長度和排版照【學生】裡「這則的排版」寫（老師會跟同一位家長聯絡很多次，所以每次的排版都不一樣），字數不要超過指定的上限。不要條列、不要小標題、不要粗體。",
     "前後要接得起來：下一行要承接上一行，不要每行各說各話；每行的開頭也不要都一樣。",
     "語氣溫和、真誠，不要太口語。句尾的「喔、唷」全文最多一次；驚嘆號最多兩個；emoji 全文最多 1 個（也可以不用），不要每行都放。",
@@ -4814,6 +4882,7 @@ const GEM_RULES = [
 function gemRulesText(multi){
   let n = 0;
   const out = GEM_RULES.map(([head, items])=> head + "\n" + items.map(r=>`${++n}. ${r}`).join("\n"));
+  if(GEM_TYPE_RULES[msgType]) out.push(`${++n}. ${GEM_TYPE_RULES[msgType]}`);
   if(multi) out.push(`${++n}. 每則開頭先單獨一行寫【學生名字】，再寫訊息；每則寫完後單獨一行放「──────」再接下一則，方便老師分開複製。每則的開頭、順序和用詞都要不一樣，不要看得出是同一個模板。`);
   return out.join("\n\n");
 }
@@ -4841,11 +4910,12 @@ const GEM_LAYOUTS = [
 ];
 function gemOpeners(nm, p, t){
   const N = nm || "孩子";
-  const T = t || "孩子的英文老師";
+  // 沒填署名時只說「我是○○的英文老師」，不要出現「英文老師 孩子的英文老師」
+  const me = t ? `我是 ${N} 的英文老師 ${t}` : `我是 ${N} 的英文老師`;
   return [
-    `「${N} ${p}好～我是 ${N} 的英文老師 ${T}」`,
-    `「Hello ${N} ${p}，我是 ${T}」`,
-    `「${p}您好，我是 ${N} 的英文老師 ${T}」`,
+    `「${N} ${p}好～${me}」`,
+    `「Hello ${N} ${p}，${t ? `我是 ${t}` : me}」`,
+    `「${p}您好，${me}」`,
     `「${N} ${p}好，這週想跟您分享 ${N} 在英文課的狀況」（不用再自我介紹）`,
     `「${p}好～想跟您聊聊 ${N} 這週的英文課」（不用再自我介紹）`,
   ];
@@ -4883,6 +4953,7 @@ function gemStudentBlock(st, i){
   lines.push(`- 表現好的地方：${good.length ? good.join("、") : "（沒有勾選）"}`);
   lines.push(`- 需要留意的地方：${care.length ? care.join("、") : "（沒有，不要硬寫缺點）"}`);
   lines.push(`- 老師自己的觀察：${(st.note || "").trim() || "（沒有）"}`);
+  gemExamLines(st).forEach(l=>lines.push(l));
   const sty = gemPickStyle(nm);
   lines.push(`- 這則的開頭：用類似 ${gemOpeners(nm, teacher.parent, teacher.name)[sty.o]} 的方式打招呼，用自己的話，不要一字不差`);
   lines.push(`- 這則的排版：${GEM_LAYOUTS[sty.l]}`);
@@ -4895,10 +4966,10 @@ function gemPrompt(students){
   const who = teacher.name ? teacher.name : "（老師沒有填署名，自我介紹時不要寫名字，只說「我是孩子的英文老師」）";
   const parts = [];
   parts.push(multi
-    ? `請幫我寫 ${students.length} 則親師溝通訊息，是英語補習班老師這週傳給家長的，每位學生一則。`
-    : "請幫我寫一則親師溝通訊息，是英語補習班老師這週傳給家長的。");
+    ? `請幫我寫 ${students.length} 則親師溝通訊息（${MSG_TYPES[msgType]}），是英語補習班老師這週傳給家長的，每位學生一則。`
+    : `請幫我寫一則親師溝通訊息（${MSG_TYPES[msgType]}），是英語補習班老師這週傳給家長的。`);
   parts.push(`老師署名：${who}\n稱呼家長：${teacher.parent}`);
-  parts.push("【這週的課】\n" + gemLessonInfo().join("\n"));
+  parts.push((msgType === "weekly" ? "【這週的課】\n" : "【階級考】\n") + gemLessonInfo().join("\n"));
   parts.push(multi ? "【學生】\n" + students.map((s, i)=>gemStudentBlock(s, i + 1)).join("\n\n")
                    : "【學生】\n" + gemStudentBlock(students[0], 0));
   parts.push("【寫法】\n" + gemRulesText(multi));
@@ -4935,13 +5006,223 @@ function gemCard(prompts, area, warn, batchMode){
   area.insertBefore(card, area.firstChild);
 }
 
+
+// ═══ 訊息類型（2026-12-16 Tiffany：考前提醒／考後成績／補考通知；內容依階級考備考站 SOP）═══
+const MSG_TYPES = { weekly:"一般週報", preexam:"考前提醒", postexam:"考後成績", makeup:"補考通知" };
+var msgType = "weekly", msgTypeManual = false, makeupDate = "";
+var single = { grades:{}, weak:[] };
+const GRADE_OPTS = ["A+","A","A-","B+","B","B-"];
+const gradePass = g=> ["A+","A","A-","B+"].includes(g);
+// 科目名稱跟 Report Card 一致
+const EXAM_SUBJECTS = {
+  AL:[["Vocab","字彙及片語"],["Sentence","句型結構"],["Speaking","口說訓練"],["Grammar","文法應用"],["Reading","發音及閱讀"]],
+  S: [["Vocab","字彙及片語"],["Sentence","英檢文法應用"],["Speaking","口說訓練"],["Grammar","高階英語聽力訓練"],["Reading","高階閱讀"]],
+};
+function examSubjects(){ return currentLevel().code === "S" ? EXAM_SUBJECTS.S : EXAM_SUBJECTS.AL; }
+function examLevelNum(){
+  const lv = currentLevel();
+  if(lv.code === "U"){ const r = U_LEVEL_RANGES[state.uLevelIdx]; return r ? r.level : null; }
+  const u = currentUnit(); return u ? u.level : null;
+}
+function examDateFor(levelNum){
+  const r = (typeof examRows !== "undefined") ? examRows.find(x=>String(x.level) === String(levelNum)) : null;
+  return r ? (r.input.value || "").trim() : "";
+}
+// 把「12/14-12/18」換成離今天最近那一年的起訖日期
+function mdRange(str, today){
+  const parts = String(str || "").split(/\s*[-–—～~至到]\s*/);
+  const a = parseMD(parts[0]), b = parseMD(parts[1] || parts[0]);
+  if(!a || !b) return null;
+  let best = null;
+  for(const off of [-1, 0, 1]){
+    const Y = today.getFullYear() + off;
+    const st = new Date(Y, a[0] - 1, a[1]);
+    const en = new Date(Y + ((b[0] < a[0]) ? 1 : 0), b[0] - 1, b[1], 23, 59);
+    const d = Math.abs(st - today);
+    if(!best || d < best.d) best = { st, en, d };
+  }
+  return best;
+}
+// 依日期自動選：考試前 7 天＝考前提醒；考試第一天到考完後 14 天＝考後成績
+function autoMsgType(){
+  if(typeof examRows === "undefined") return null;
+  const today = new Date(), DAY = 864e5;
+  for(const r of examRows){
+    const rg = mdRange(r.input.value, today);
+    if(!rg) continue;
+    if(today >= rg.st - 7 * DAY && today < rg.st) return { type:"preexam", level:r.level, range:r.input.value };
+    if(today >= rg.st && today <= rg.en.getTime() + 14 * DAY) return { type:"postexam", level:r.level, range:r.input.value };
+  }
+  return { type:"weekly" };
+}
+function applyAutoMsgType(){
+  const a = autoMsgType();
+  if(!a) return;
+  if(!msgTypeManual) msgType = a.type;
+  const hint = document.getElementById("msgTypeHint");
+  if(hint) hint.textContent = a.type === "weekly" ? "" :
+    `依階級考日期自動選好（Level ${a.level} 階級考 ${a.range}），可以改。`;
+  renderMsgType();
+}
+function renderMsgType(){
+  document.querySelectorAll("#msgTypeChips .mt-btn").forEach(b=>{
+    b.classList.toggle("active", b.dataset.type === msgType);
+    b.setAttribute("aria-pressed", String(b.dataset.type === msgType));
+  });
+  const md = document.getElementById("makeupDateWrap");
+  if(md) md.hidden = msgType !== "makeup";
+  const tip = document.getElementById("msgTypeTip");
+  if(tip) tip.textContent = {
+    weekly:"",
+    preexam:"每位學生可以點選「比較需要加強」的科目；Gemini 會寫成提醒家長在家怎麼陪複習，不寫成績。",
+    postexam:"每位學生選五科評等（B+ 以上及格，B、B− 要補考）；沒考或還沒改的科目留空。",
+    makeup:"選五科評等，B、B− 的科目就是補考科目；補考日期可以留空。",
+  }[msgType];
+  renderExamInputs(document.getElementById("singleExam"), single);
+  if(batch.roster.length && !document.getElementById("batchBody").hidden) renderRoster();
+}
+function renderExamInputs(box, st){
+  if(!box) return;
+  box.innerHTML = "";
+  box.hidden = msgType === "weekly";
+  if(msgType === "weekly") return;
+  st.grades = st.grades || {}; st.weak = st.weak || [];
+  const wrap = document.createElement("div");
+  wrap.className = "exam-inputs";
+  examSubjects().forEach(([key, zh])=>{
+    if(msgType === "preexam"){
+      const chip = document.createElement("span");
+      chip.className = "tag-chip exam-weak" + (st.weak.includes(key) ? " selected" : "");
+      chip.textContent = zh;
+      chip.title = "點一下＝這科比較需要加強";
+      chip.onclick = e=>{ e.stopPropagation(); const i = st.weak.indexOf(key); if(i >= 0) st.weak.splice(i, 1); else st.weak.push(key); saveBatch(); renderExamInputs(box, st); };
+      wrap.appendChild(chip);
+    } else {
+      const lab = document.createElement("label");
+      lab.className = "exam-grade";
+      const g = st.grades[key] || "";
+      lab.innerHTML = `<span>${zh}</span>`;
+      const sel = document.createElement("select");
+      sel.innerHTML = `<option value="">—</option>` + GRADE_OPTS.map(x=>`<option${x === g ? " selected" : ""}>${x}</option>`).join("");
+      sel.className = g ? (gradePass(g) ? "pass" : "fail") : "";
+      sel.onclick = e=>e.stopPropagation();
+      sel.onchange = ()=>{ if(sel.value) st.grades[key] = sel.value; else delete st.grades[key]; sel.className = sel.value ? (gradePass(sel.value) ? "pass" : "fail") : ""; saveBatch(); };
+      lab.appendChild(sel);
+      wrap.appendChild(lab);
+    }
+  });
+  if(msgType === "preexam"){
+    const t = document.createElement("span");
+    t.className = "exam-inputs-label";
+    t.textContent = "比較需要加強：";
+    wrap.prepend(t);
+  }
+  box.appendChild(wrap);
+}
+function examSummaryFor(st){
+  const subs = examSubjects();
+  const graded = subs.filter(([k])=>st.grades && st.grades[k]).map(([k, zh])=>({ k, zh, g:st.grades[k] }));
+  return {
+    graded,
+    strong: graded.filter(x=>["A+","A"].includes(x.g)),
+    fail: graded.filter(x=>!gradePass(x.g)),
+    weak: subs.filter(([k])=>(st.weak || []).includes(k)).map(([, zh])=>zh),
+  };
+}
+// 日期以「現在最接近的那次階級考」為準（老師上面的 Level 常常沒換）；找不到才用選的 Level
+function examDateText(){ const a = autoMsgType() || {}; return a.range || examDateFor(examLevelNum()) || ""; }
+
+// 樣板版（沒有用 Gemini 時）：簡短、照 SOP 的重點寫
+function examMessage(type, st){
+  const name = safeName(st.name || "");
+  const kid = name || "孩子";
+  const pp = name ? `${name} ${teacher.parent}` : teacher.parent;
+  const me = teacher.name ? `我是${name ? " " + name + " 的" : "孩子的"}英文老師 ${teacher.name}` : "";
+  const hi = `${pp}好${me ? "，" + me : ""}。`;
+  const note = (st.note || "").trim().replace(/[。！!]+$/, "");
+  const sm = examSummaryFor(st);
+  const L = [hi];
+  if(type === "preexam"){
+    const d = examDateText();
+    L.push(`${d ? `${d} ` : "下週"}就是這個 Level 的階級考，想先跟您分享 ${kid} 的準備狀況。`);
+    L.push(sm.weak.length
+      ? `目前 ${kid} 在${sm.weak.join("、")}還需要再熟悉一些，這週複習課老師會帶著再練一次題型，也會把常錯的地方整理出來加強。`
+      : `${kid} 這個 Level 的學習狀況穩定，這週複習課老師會帶大家熟悉題型，把常錯的概念再加強一次。`);
+    if(note) L.push(`老師這陣子也觀察到，${note}。`);
+    L.push(`孩子這週會帶回訂正好的練習卷，麻煩${teacher.parent}看過後簽名，也可以陪他把訂正過的地方再唸一次。`);
+  } else if(type === "postexam"){
+    L.push(`這個 Level 的階級考已經考完了，跟您分享 ${kid} 的成績。`);
+    if(sm.graded.length) L.push(sm.graded.map(x=>`${x.zh} ${x.g}`).join("、") + "。");
+    if(sm.strong.length) L.push(`${kid} 這次在${sm.strong.map(x=>x.zh).join("、")}表現得很好，看得出平常課堂上的練習有累積起來。`);
+    if(note) L.push(`老師也觀察到，${note}。`);
+    if(sm.fail.length){
+      L.push(`${sm.fail.map(x=>`${x.zh}（${x.g}）`).join("、")}這次還沒有達到及格，需要安排補考。補考是把還不熟的地方重新學好的機會，老師會先帶 ${kid} 把考卷訂正完，也會和他一起訂一個小目標，例如從 B 進步到 A。`);
+      L.push(`在家可以陪他把訂正過的題目再練一次，補考時間確定後老師會再跟您說。`);
+    } else if(sm.graded.length){
+      L.push(`五科都及格了，接下來就是新的 Level，請繼續陪 ${kid} 保持現在的學習節奏。`);
+    }
+    L.push(`考後第二週孩子會帶回 Report Card（成績單）和考卷，麻煩${teacher.parent}看過後簽名，再讓孩子帶回英語班級。`);
+  } else if(type === "makeup"){
+    const d = makeupDate.trim();
+    if(sm.fail.length){
+      L.push(`想跟您說明 ${kid} 這次的補考安排：${sm.fail.map(x=>`${x.zh}（${x.g}）`).join("、")}需要補考${d ? `，補考時間是 ${d}` : ""}。`);
+      L.push(`補考前，老師會利用 Library Time 帶 ${kid} 全面複習一次，把考卷上錯的地方弄懂。`);
+      if(note) L.push(`老師也觀察到，${note}。`);
+      L.push(`也想請${teacher.parent}在家每天陪他花一點時間複習，看看他能不能把訂正過的題目自己說出來、寫出來。補考是重新學習的機會，老師會陪他一起準備。`);
+    } else {
+      L.push(`${kid} 這次沒有需要補考的科目。`);
+    }
+  }
+  L.push("有任何問題都歡迎隨時跟老師聯繫。");
+  return L.join("\n");
+}
+
+// Gemini 版：考試相關資訊與寫法
+function gemExamInfo(){
+  const out = [`- 級數與進度（補習班內部用，不要寫進訊息）：${selectionDescription()}`];
+  const d = examDateText();
+  if(msgType === "preexam"){
+    out.push(`- 這則是：階級考前的提醒`);
+    if(d) out.push(`- 階級考日期：${d}`);
+    out.push(`- 考前這週在做什麼：複習週會把練習卷（Practice Sheet）批改訂正完，帶回家給家長簽名；老師會帶學生熟悉題型、加強常錯的概念`);
+    out.push(`- 家長可以怎麼陪：看孩子帶回的練習卷並簽名，陪他把訂正過的地方再唸一次`);
+  } else if(msgType === "postexam"){
+    out.push(`- 這則是：階級考後的成績說明`);
+    out.push(`- 成績級距：A+、A、A−、B+ 為及格；B、B− 需要補考`);
+    out.push(`- 考後的安排：考後第一週在班上訂正考卷；第二週帶回 Report Card（成績單）和考卷，請家長看過後簽名，再讓孩子帶回英語班級`);
+    out.push(`- 補考：在 2.5 週內完成；補考前會用 Library Time 全面複習，也請家長在家陪著複習`);
+  } else if(msgType === "makeup"){
+    out.push(`- 這則是：補考通知`);
+    out.push(`- 補考日期：${makeupDate.trim() || "（老師沒有填，不要寫日期）"}`);
+    out.push(`- 補考前的加強：① Library Time 全面複習（老師和館長合作）② 家中複習計畫（家長每天陪孩子複習訂正過的題目）`);
+  }
+  return out;
+}
+function gemExamLines(st){
+  const sm = examSummaryFor(st);
+  if(msgType === "preexam") return [`- 比較需要加強的科目：${sm.weak.length ? sm.weak.join("、") : "（沒有特別標出）"}`];
+  if(msgType === "postexam" || msgType === "makeup"){
+    return [
+      `- 階級考成績：${sm.graded.length ? sm.graded.map(x=>`${x.zh} ${x.g}`).join("、") : "（老師沒有填）"}`,
+      `- 需要補考的科目：${sm.fail.length ? sm.fail.map(x=>x.zh).join("、") : "沒有（全部及格，不要提補考）"}`,
+    ];
+  }
+  return [];
+}
+const GEM_TYPE_RULES = {
+  preexam:"這則是考前提醒：目的是提前讓家長知道孩子哪裡要再加強、在家可以怎麼陪複習；語氣是提醒和邀請合作，不是警告。不要寫成績、不要預測會不會及格。",
+  postexam:"這則是考後成績說明：成績只寫評等（A+、A…），不要換算成分數。先說表現好的科目和具體原因，再說需要補考的科目；需要補考時，說明補考是重新學習、重新檢視的機會，不是失敗，老師會怎麼協助（訂正考卷、Library Time 全面複習），家長在家怎麼配合，並幫孩子訂一個小目標（例如從 B 進步到 A）。全部及格就不要提補考。最後提醒考後第二週會帶回 Report Card 和考卷，請家長簽名。",
+  makeup:"這則是補考通知：說清楚哪幾科要補考（評等 B 或 B−）、補考日期（有給才寫）、補考前老師會怎麼加強、家長在家可以怎麼陪。語氣溫和、正向，不要讓家長或孩子覺得失敗了；可以提到補考是重新學習的機會。",
+};
+
 function gemSend(students, areaId){
   const area = document.getElementById(areaId);
   area.querySelectorAll(".gem-card").forEach(x=>x.remove());
   const groups = [];
   for(let i = 0; i < students.length; i += GEM_GROUP) groups.push(students.slice(i, i + GEM_GROUP));
   const prompts = groups.map(gemPrompt);
-  const thin = students.some(s=>!s.tags.length && !(s.note || "").trim());
+  const thin = students.some(s=>!s.tags.length && !(s.note || "").trim()
+    && !(msgType !== "weekly" && (Object.keys(s.grades || {}).length || (s.weak || []).length)));
   const warn = thin ? (students.length > 1
       ? "有學生沒有勾表現、也沒有寫觀察，Gemini 只能寫得很籠統；建議每位至少寫一句觀察。"
       : "沒有勾表現、也沒有寫觀察，Gemini 只能寫得很籠統；建議至少寫一句你看到的事。") : "";
@@ -4956,12 +5237,23 @@ document.getElementById("gemBtn").addEventListener("click", ()=>{
     name: document.getElementById("studentName").value,
     tags: Array.from(state.selectedTags).filter(id=>vis.has(id)),
     note: (document.getElementById("ownNote") || {}).value || "",
+    grades: single.grades, weak: single.weak,
   }], "outputArea");
 });
+document.getElementById("msgTypeChips").addEventListener("click", e=>{
+  const b = e.target.closest(".mt-btn");
+  if(!b) return;
+  msgType = b.dataset.type; msgTypeManual = true;
+  document.getElementById("outputArea").innerHTML = "";
+  document.getElementById("batchOutput").innerHTML = "";
+  renderMsgType();
+});
+document.getElementById("makeupDate").addEventListener("input", e=>{ makeupDate = e.target.value; });
+
 document.getElementById("gemBatchBtn").addEventListener("click", ()=>{
   if(!batch.roster.length) return;
   const vis = visibleTagIds();
-  gemSend(batch.roster.map(s=>({ name: s.name, tags: Array.from(s.tags || []).filter(id=>vis.has(id)), note: s.note || "" })), "batchOutput");
+  gemSend(batch.roster.map(s=>({ name: s.name, tags: Array.from(s.tags || []).filter(id=>vis.has(id)), note: s.note || "", grades: s.grades || {}, weak: s.weak || [] })), "batchOutput");
 });
 
 document.getElementById("batchStyleRow").addEventListener("change", ()=>{
