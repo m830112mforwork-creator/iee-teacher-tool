@@ -4074,7 +4074,7 @@ function gemTagLabels(ids){
 
 function gemLessonInfo(){
   const out = [];
-  out.push(`- 級數與進度：${selectionDescription()}`);
+  out.push(`- 級數與進度（補習班內部用，不要寫進訊息）：${selectionDescription()}`);
   out.push(`- 科目：${(COURSE_META[activeCourse] || {}).label || ""}`);
   const gctx = grammarCtx();
   if(gctx){
@@ -4119,7 +4119,8 @@ const GEM_RULES = [
   "孩子的名字全文出現 3～4 次就好，不要連續好幾行都用名字開頭。",
   "只根據我給的資訊寫，不要編造沒發生的事、成績、活動或對話。老師的觀察是最重要的內容，意思要完整保留，可以潤飾語句。",
   "教學內容用家長聽得懂的話說；英文單字和句型保留原文，中英文之間空一格。",
-  "不要用「不僅…更…」「此外」「總而言之」「旅程」「讓我們一起」「無疑」這類說法。",
+  "不要寫級數代號、Level、Ch、Unit 這類補習班內部的編號，家長看不懂。",
+  "不要用「不僅」「不只…也…」「此外」「總而言之」「旅程」「讓我們一起」「無疑」這類說法。",
   "結尾自然收尾，例如歡迎家長有問題隨時跟老師聯繫，不要再署名一次。",
 ];
 
