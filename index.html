@@ -1676,6 +1676,61 @@ const COURSE_TAGS = {
       {id:"c6",  label:"表現較上次退步"},
     ]},
   },
+  // 2026-12-16：口說、發音、閱讀改用各科自己的勾選項目（原本沿用單字句型的，會寫出「新句型／新單字」）
+  speaking: {
+    A: { label:"口說亮點", items:[
+      {id:"sa1", label:"敢開口、聲音清楚"},
+      {id:"sa2", label:"能說出完整句子"},
+      {id:"sa3", label:"對話接得上、反應快"},
+      {id:"sa4", label:"發音清楚好懂"},
+      {id:"sa5", label:"會用學過的句子表達自己"},
+      {id:"a8",  label:"主動用英文回答問題"},
+    ]},
+    C: { label:"口說待加強", items:[
+      {id:"sc1", label:"多半只用單一個字回答"},
+      {id:"sc2", label:"開口前需要較久準備"},
+      {id:"sc3", label:"音量較小、不容易聽清楚"},
+      {id:"c8",  label:"口說較沒有自信"},
+      {id:"c4",  label:"專注力待加強"},
+      {id:"c6",  label:"表現較上次退步"},
+    ]},
+  },
+  phonics: {
+    A: { label:"發音亮點", items:[
+      {id:"pa1", label:"聽得出相近的音"},
+      {id:"pa2", label:"看到字能自己拼讀"},
+      {id:"pa3", label:"這週的發音規則掌握得好"},
+      {id:"pa4", label:"口型、發音到位"},
+      {id:"a1",  label:"主動自我修正發音"},
+      {id:"a7",  label:"發音進步"},
+    ]},
+    C: { label:"發音待加強", items:[
+      {id:"pc1", label:"相近的音還會混淆"},
+      {id:"pc2", label:"看到新字還不太會拼讀"},
+      {id:"pc3", label:"這週的發音規則還不熟"},
+      {id:"c3",  label:"發音待加強"},
+      {id:"c4",  label:"專注力待加強"},
+      {id:"c6",  label:"表現較上次退步"},
+    ]},
+  },
+  reading: {
+    A: { label:"閱讀亮點", items:[
+      {id:"ra1", label:"能讀懂文章大意"},
+      {id:"ra2", label:"會回文章找答案"},
+      {id:"ra3", label:"朗讀流暢、停頓自然"},
+      {id:"ra4", label:"閱讀理解題答得好"},
+      {id:"ra5", label:"認得文章裡的生字"},
+      {id:"a8",  label:"主動用英文回答問題"},
+    ]},
+    C: { label:"閱讀待加強", items:[
+      {id:"rc1", label:"生字多時讀起來吃力"},
+      {id:"rc2", label:"大意懂，細節題還會答錯"},
+      {id:"rc3", label:"朗讀時還會卡住、跳字"},
+      {id:"rc4", label:"還不太會回文章找答案"},
+      {id:"c4",  label:"專注力待加強"},
+      {id:"c6",  label:"表現較上次退步"},
+    ]},
+  },
 };
 function tagsForCourse(){
   const over = COURSE_TAGS[activeCourse];
@@ -2127,7 +2182,7 @@ const FRAG = {
     "對全英文的課堂環境還在適應",
     "還在習慣全英語的上課方式" ],
     remedy:["老師放慢速度、多用手勢輔助","先從聽懂指令開始建立熟悉感"],
-    outlook:["適應之後就會輕鬆很多","慢慢就會習慣這個節奏"] },
+    outlook:["適應之後就會輕鬆很多","就會慢慢習慣這個節奏"] },
   c6: { pos:"-", area:"整體", issue:[
     "這次的狀況比上次稍微退了一些",
     "表現跟前幾次相比略有起伏" ],
@@ -2880,6 +2935,8 @@ function v2Lesson(){
   // 選了文法／發音／閱讀／口說時，評語要講那一科的內容
   const byCourse = v2LessonForCourse();
   if(byCourse) return byCourse;
+  // 選的是別科但沒有這一科的課綱資料時，不拿單字句型的內容充數（會變成口說課在講單字）
+  if(activeCourse !== "vocsen") return "";
   return v2LessonVocSen();
 }
 
@@ -2953,6 +3010,116 @@ Object.assign(FRAG, {
     "獨立作答時還比較沒有把握" ],
     remedy:["多累積幾次自己完成的經驗","在課堂上多練習幾輪"],
     outlook:["就能慢慢自己完成","信心也會跟著建立起來"] },
+});
+
+// ── 口說、發音、閱讀專屬片段（2026-12-16）──────────────────────
+Object.assign(FRAG, {
+  sa1: { pos:"+", area:"口說", core:[
+    "開口回答時聲音很清楚，大家都聽得到",
+    "很敢開口，說話音量也足夠",
+    "輪到自己說的時候一點都不害羞，聲音很有自信" ]},
+  sa2: { pos:"+", area:"口說", core:[
+    "回答時能說出完整的句子，不只是單一個字",
+    "已經習慣用完整的句子回答",
+    "說話時會把句子講完整" ]},
+  sa3: { pos:"+", area:"口說", core:[
+    "對話時接得很快，聽完就能回應",
+    "兩兩練習時反應很快，對話很自然",
+    "聽懂問題後很快就能接話" ]},
+  sa4: { pos:"+", area:"口說", core:[
+    "說話的發音很清楚，聽起來很好懂",
+    "每個字都唸得很清楚",
+    "口齒清晰，說出來的英文很容易聽懂" ]},
+  sa5: { pos:"+", area:"口說", core:[
+    "會把學過的句子拿來說自己的事",
+    "能用學過的說法表達自己的想法",
+    "自由發表時會主動套用學過的句子" ]},
+  sc1: { pos:"-", area:"口說", issue:[
+    "回答時多半只說一個字，還沒有說成完整的句子",
+    "目前還習慣用單一個字回答" ],
+    remedy:["多練習把整句說出來","回答時試著把句子說完整"],
+    outlook:["就會慢慢習慣說完整的句子","句子就會愈說愈長"] },
+  sc2: { pos:"-", area:"口說", issue:[
+    "開口前需要比較久的時間準備",
+    "回答時常常需要先想一下才說得出來" ],
+    remedy:["多累積開口的經驗","課堂上多練幾輪問答"],
+    outlook:["反應就會愈來愈快","說起來就會更順"] },
+  sc3: { pos:"-", area:"口說", issue:[
+    "說話的音量比較小，有時不容易聽清楚",
+    "開口時聲音還比較小" ],
+    remedy:["多上台練習幾次","練習時試著把聲音放大一點"],
+    outlook:["聲音就會愈來愈有自信","就能放心大聲說出來"] },
+  pa1: { pos:"+", area:"發音", core:[
+    "相近的音分辨得很清楚",
+    "聽辨練習的時候很快就能聽出差別",
+    "對聲音很敏銳，相似的音也能分得出來" ]},
+  pa2: { pos:"+", area:"發音", core:[
+    "看到沒學過的字也能自己拼讀出來",
+    "拼讀新字時很有方法",
+    "會用學過的規則把新字唸出來" ]},
+  pa3: { pos:"+", area:"發音", core:[
+    "這週的發音規則掌握得很好",
+    "對這週學的發音規則很熟悉",
+    "這週的規則一下就上手了" ]},
+  pa4: { pos:"+", area:"發音", core:[
+    "口型做得很到位，發音很標準",
+    "跟讀時嘴型和聲音都很準確",
+    "發音的細節都有注意到" ]},
+  pc1: { pos:"-", area:"發音", issue:[
+    "幾個相近的音還會混在一起",
+    "相似的音還不太分得出來" ],
+    remedy:["多做幾次聽辨練習","把這幾個音放在一起多比較"],
+    outlook:["就會愈分愈清楚","耳朵就會愈來愈敏銳"] },
+  pc2: { pos:"-", area:"發音", issue:[
+    "看到新字時還不太會自己拼讀",
+    "拼讀新字時還需要老師帶一下" ],
+    remedy:["多練習把字拆開來唸","課堂上多做幾輪拼讀"],
+    outlook:["就能慢慢自己拼出來","拼讀就會愈來愈有把握"] },
+  pc3: { pos:"-", area:"發音", issue:[
+    "這週的發音規則還不太熟",
+    "這週學的規則還在熟悉中" ],
+    remedy:["回家多聽幾次音檔","課堂上再多帶讀幾輪"],
+    outlook:["就會愈唸愈穩","規則就會記得更牢"] },
+  ra1: { pos:"+", area:"閱讀", core:[
+    "讀完文章能說出大概在講什麼",
+    "抓文章大意抓得很準",
+    "很快就能看懂文章在說什麼" ]},
+  ra2: { pos:"+", area:"閱讀", core:[
+    "回答問題時會回到文章裡找答案",
+    "很會從文章裡找出關鍵的句子",
+    "答題時會自己回去對照文章" ]},
+  ra3: { pos:"+", area:"閱讀", core:[
+    "唸文章很流暢，停頓也很自然",
+    "唸起文章來很順，語調也有起伏",
+    "唸文章時斷句很清楚" ]},
+  ra4: { pos:"+", area:"閱讀", core:[
+    "閱讀理解題幾乎都答對",
+    "理解題答得又快又準",
+    "對文章的理解很到位，題目都答得很好" ]},
+  ra5: { pos:"+", area:"閱讀", core:[
+    "文章裡的生字大多都認得",
+    "遇到生字也能從前後文猜出意思",
+    "生字記得很熟，讀起來很順" ]},
+  rc1: { pos:"-", area:"閱讀", issue:[
+    "生字比較多的時候，讀起來還有點吃力",
+    "遇到不認得的字時容易卡住" ],
+    remedy:["先把生字多看幾次","讀之前先把生字整理一下"],
+    outlook:["讀起來就會更輕鬆","閱讀的速度就會跟著提升"] },
+  rc2: { pos:"-", area:"閱讀", issue:[
+    "文章的大意看得懂，細節題還會答錯",
+    "細節還比較容易看漏" ],
+    remedy:["答題時回去文章再確認一次","多練習找出題目要問的關鍵字"],
+    outlook:["細節題就會愈答愈準","理解就會更完整"] },
+  rc3: { pos:"-", area:"閱讀", issue:[
+    "唸文章時還會卡住或跳過幾個字",
+    "唸得比較急，偶爾會漏字" ],
+    remedy:["用手指著字慢慢唸","回家把文章再唸一兩遍"],
+    outlook:["就會唸得愈來愈順","就能穩穩地唸完整篇"] },
+  rc4: { pos:"-", area:"閱讀", issue:[
+    "回答問題時還不太會回文章裡找答案",
+    "答題時比較常憑印象作答" ],
+    remedy:["練習回文章畫出答案","多練習先找關鍵句再作答"],
+    outlook:["答題就會更有把握","正確率就會跟著提升"] },
 });
 
 function v2Praise(name, tagIds, lessonShown){
@@ -3199,6 +3366,12 @@ function pickShape(name){
   return MESSAGE_SHAPES[idx];
 }
 
+// 教學說明依科目過濾，避免講到別科的東西（例如閱讀課說「修正發音與句型」）
+function teachNotesFor(c){
+  const ban = { grammar:/發音|句型/, phonics:/句型/, reading:/發音|句型/, speaking:/拼字/ }[c];
+  const list = ban ? TEACHING_NOTE.filter(x=>!ban.test(x)) : TEACHING_NOTE;
+  return list.length ? list : TEACHING_NOTE;
+}
 function generateCommentV2(rawName, tags, ownNote){
   const name = safeName(rawName);
   const vis = visibleTagIds();
@@ -3239,7 +3412,7 @@ function generateCommentV2(rawName, tags, ownNote){
     teach:    ()=> (gctx && gctx.home && Math.random() < (concern ? 0.75 : 0.6))
                      ? homeLine() + endMark(0.25) + maybeEmoji(0.22)
                      : (Math.random() < (concern ? 0.68 : 0.4)
-                        ? fill(pick(activeCourse === "grammar" ? TEACHING_NOTE.filter(x=>!/發音|句型/.test(x)) : TEACHING_NOTE))
+                        ? fill(pick(teachNotesFor(activeCourse)))
                           + endMark(0.25) + maybeEmoji(0.22) : ""),
     view:     ()=> Math.random() < 0.4
                      ? pick(TEACHER_VIEW[concern ? "-" : "+"]) + softEnd(0.06) + maybeEmoji(0.28) : "",
