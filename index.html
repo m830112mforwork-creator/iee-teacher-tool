@@ -2316,7 +2316,16 @@ function endMark(exclChance){
   return "";
 }
 let _usedEmoji = [];
+// 2026-12-16 Tiffany：「拿掉過多 emoji」→ 一則訊息最多 1 個
+const EMOJI_MAX = 1;
+const EMOJI_RE = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu;
+function capEmoji(msg){
+  let n = 0;
+  return msg.replace(EMOJI_RE, m => (++n <= EMOJI_MAX ? m : ""))
+            .replace(/[ \t]+\n/g, "\n").replace(/[ \t]+$/g, "");
+}
 function maybeEmoji(chance){
+  if(_usedEmoji.length >= EMOJI_MAX) return "";
   if(Math.random() >= chance) return "";
   const avail = EMOJI_POOL.filter(e=>!_usedEmoji.includes(e));
   const e = pick(avail.length ? avail : EMOJI_POOL);
@@ -3347,20 +3356,22 @@ const SHAPE_KEY = "iee_shape_memory_v1";
 function lastShapeFor(name){
   try{
     const m = JSON.parse(localStorage.getItem(SHAPE_KEY) || "{}");
-    return typeof m[name] === "number" ? m[name] : -1;
+    const v = m[name];
+    return Array.isArray(v) ? v : (typeof v === "number" ? [v] : []);
   }catch(e){ return -1; }
 }
 function rememberShape(name, idx){
   try{
     const m = JSON.parse(localStorage.getItem(SHAPE_KEY) || "{}");
-    m[name] = idx;
+    const prev = Array.isArray(m[name]) ? m[name] : (typeof m[name] === "number" ? [m[name]] : []);
+    m[name] = [idx].concat(prev.filter(x=>x !== idx)).slice(0, 2);
     localStorage.setItem(SHAPE_KEY, JSON.stringify(m));
   }catch(e){}
 }
-// 避開上一次用過的排列
+// 避開最近兩次用過的排列（同一位家長會連續收到好幾週）
 function pickShape(name){
-  const last = lastShapeFor(name);
-  const pool = MESSAGE_SHAPES.map((_,i)=>i).filter(i=>i !== last);
+  const recent = lastShapeFor(name);
+  const pool = MESSAGE_SHAPES.map((_,i)=>i).filter(i=>!recent.includes(i));
   const idx = pick(pool.length ? pool : MESSAGE_SHAPES.map((_,i)=>i));
   rememberShape(name, idx);
   return MESSAGE_SHAPES[idx];
@@ -3449,7 +3460,7 @@ function generateCommentV2(rawName, tags, ownNote){
     out.push(full);
     prevKey = k;
   });
-  const msg = out.join("\n\n");
+  const msg = capEmoji(out.join("\n\n"));
   return activeCourse === "grammar"
     ? msg.replace(/([\u4e00-\u9fff])([A-Za-z])/g, "$1 $2").replace(/([A-Za-z])([\u4e00-\u9fff])/g, "$1 $2")
     : msg;
@@ -4362,11 +4373,11 @@ function gemLessonInfo(){
 // 寫法規則：Tiffany 2026-12-16 定的三個原則（看不出是 AI、教育者立場、事實＋讚美＋精確改進）
 const GEM_RULES = [
   ["一、看不出是 AI 寫的，讀起來要順", [
-    "像老師平常在聯絡簿上親手打的字。開頭先打招呼，例如「Leo 媽媽好～我是 Leo 的英文老師 Ms. Amy 🌷」；之後老師一律自稱「老師」，不要再用「我」。",
+    "像老師平常在聯絡簿上親手打的字。開頭照【學生】裡指定的方式打招呼；之後老師一律自稱「老師」，不要再用「我」。",
     "用「這週」，不要用「這次」「本週」。",
-    "全文大約 250～400 字，分成 6～9 行，每行 1～2 句。不要條列、不要小標題、不要粗體。",
+    "長度和排版照【學生】裡「這則的排版」寫（老師會跟同一位家長聯絡很多次，所以每次的排版都不一樣），字數不要超過指定的上限。不要條列、不要小標題、不要粗體。",
     "前後要接得起來：下一行要承接上一行，不要每行各說各話；每行的開頭也不要都一樣。",
-    "語氣溫和、真誠，不要太口語。句尾的「喔、唷」全文最多一次；驚嘆號最多兩個；emoji 2～4 個，放在句尾，不要每行都放。",
+    "語氣溫和、真誠，不要太口語。句尾的「喔、唷」全文最多一次；驚嘆號最多兩個；emoji 全文最多 1 個（也可以不用），不要每行都放。",
     "孩子的名字全文出現 3～4 次就好，不要連續好幾行都用名字開頭。",
     "不要用「不僅」「不只…也…」「此外」「總而言之」「旅程」「讓我們一起」「無疑」「值得一提的是」「更上一層樓」「越來越道地」這類說法。",
   ]],
@@ -4393,12 +4404,52 @@ function gemRulesText(multi){
 const GEM_SAMPLE = [
   "Leo 爸爸好～我是 Leo 的英文老師 Ms. Amy 🌷",
   "想跟爸爸分享一下 Leo 這週上英語課的近況！",
-  "Leo 目前適應得很好，課堂中很勇於舉手回答問題🙋，練習書寫字母時也都很認真",
-  "目前在字母書寫上，Leo 還在練習掌握某些字母正確的位置與格線，不過只要有充分的練習，他都可以完成得很棒✏️",
+  "Leo 目前適應得很好，課堂中很勇於舉手回答問題，練習書寫字母時也都很認真",
+  "目前在字母書寫上，Leo 還在練習掌握某些字母正確的位置與格線，不過只要有充分的練習，他都可以完成得很棒",
   "另外也跟爸爸分享一個老師觀察到很可愛的地方～",
-  "Leo 的好勝心蠻強，有時候發現自己寫錯了，會有一點小小的挫折，不過那片情緒的小烏雲☁️總是來得快、去得也快，很快就可以重新整理好心情，再繼續投入課堂",
+  "Leo 的好勝心蠻強，有時候發現自己寫錯了，會有一點小小的挫折，不過那片情緒的小烏雲總是來得快、去得也快，很快就可以重新整理好心情，再繼續投入課堂",
   "未來有任何英語學習上的問題，也都歡迎爸爸透過平台和老師聯繫喔～",
 ].join("\n");
+
+// 排版輪替（2026-12-16 Tiffany：同一位老師會多次跟同一位家長溝通，每次排版都要不一樣）
+// Gemini 不記得上一次寫過什麼，所以由工作台記住每位學生最近用過的開頭和排版，這次指定不同的。
+const GEM_STYLE_KEY = "iee_gem_style_v1";
+const GEM_LAYOUTS = [
+  "分成 6～9 行，每行 1～2 句，約 250～400 字。",
+  "寫成 3 段，每段 3～4 句，段落之間空一行，約 300～400 字。",
+  "打完招呼後，先描述孩子這週在課堂上最具體的一個表現，再說這週學了什麼，最後說要改進的地方和老師接下來的做法；分 5～7 行，約 250～350 字。",
+  "打完招呼後，先簡單說這週學了什麼、課堂怎麼進行，再說孩子的表現，最後說在家可以怎麼陪；分 5～7 行，約 250～350 字。",
+  "打完招呼後，先從老師自己的觀察寫起（沒有的話，從孩子這週最明顯的表現寫起），再帶到學習內容；分 5～7 行，約 250～350 字。",
+  "寫短一點，分 4～5 行，約 150～220 字，只講一個最重要的亮點和一個要改進的地方（沒有就不寫）。",
+];
+function gemOpeners(nm, p, t){
+  const N = nm || "孩子";
+  const T = t || "孩子的英文老師";
+  return [
+    `「${N} ${p}好～我是 ${N} 的英文老師 ${T}」`,
+    `「Hello ${N} ${p}，我是 ${T}」`,
+    `「${p}您好，我是 ${N} 的英文老師 ${T}」`,
+    `「${N} ${p}好，這週想跟您分享 ${N} 在英文課的狀況」（不用再自我介紹）`,
+    `「${p}好～想跟您聊聊 ${N} 這週的英文課」（不用再自我介紹）`,
+  ];
+}
+function gemPickStyle(name){
+  const key = (name || "").trim();
+  let m = {};
+  try{ m = JSON.parse(localStorage.getItem(GEM_STYLE_KEY) || "{}"); }catch(e){}
+  const rec = (key && m[key]) || { l:[], o:[] };
+  const choose = (n, recent, keep)=>{
+    const pool = Array.from({length:n}, (_, i)=>i).filter(i=>!recent.slice(0, keep).includes(i));
+    return pick(pool.length ? pool : Array.from({length:n}, (_, i)=>i));
+  };
+  const l = choose(GEM_LAYOUTS.length, rec.l || [], 3);
+  const o = choose(5, rec.o || [], 2);
+  if(key){
+    m[key] = { l:[l].concat((rec.l || []).filter(x=>x !== l)).slice(0, 4), o:[o].concat((rec.o || []).filter(x=>x !== o)).slice(0, 3) };
+    try{ localStorage.setItem(GEM_STYLE_KEY, JSON.stringify(m)); }catch(e){}
+  }
+  return { l, o };
+}
 
 function gemStudentBlock(st, i){
   const { good, care } = gemTagLabels(st.tags);
@@ -4408,6 +4459,9 @@ function gemStudentBlock(st, i){
   lines.push(`- 表現好的地方：${good.length ? good.join("、") : "（沒有勾選）"}`);
   lines.push(`- 需要留意的地方：${care.length ? care.join("、") : "（沒有，不要硬寫缺點）"}`);
   lines.push(`- 老師自己的觀察：${(st.note || "").trim() || "（沒有）"}`);
+  const sty = gemPickStyle(nm);
+  lines.push(`- 這則的開頭：用類似 ${gemOpeners(nm, teacher.parent, teacher.name)[sty.o]} 的方式打招呼，用自己的話，不要一字不差`);
+  lines.push(`- 這則的排版：${GEM_LAYOUTS[sty.l]}`);
   return lines.join("\n");
 }
 
@@ -4423,7 +4477,7 @@ function gemPrompt(students){
   parts.push(multi ? "【學生】\n" + students.map((s, i)=>gemStudentBlock(s, i + 1)).join("\n\n")
                    : "【學生】\n" + gemStudentBlock(students[0], 0));
   parts.push("【寫法】\n" + gemRulesText(multi));
-  parts.push("【語氣參考】（真實老師寫的，只學語氣和節奏，不要照抄內容）\n" + GEM_SAMPLE);
+  parts.push("【語氣參考】（真實老師寫的，只學語氣和用詞；不要照抄內容，也不要照它的排版）\n" + GEM_SAMPLE);
   parts.push(multi ? "只輸出訊息本身，不要加任何說明。" : "只輸出這則訊息本身，不要加任何說明。");
   return parts.join("\n\n");
 }
