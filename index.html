@@ -5850,6 +5850,11 @@ function gemSend(students, areaId){
   copyText(prompts[0]);
   window.open(geminiUrl(), "_blank", "noopener");
   gemCard(prompts, area, warn, students.length > 1);
+  // 英語部網站版：讓網站在這張卡下面加「傳給家長了嗎？記成溝通紀錄」（iee-cloud.js 接；單機版沒人接，不影響）（2026-12-18）
+  try {
+    window.dispatchEvent(new CustomEvent("iee:gem", { detail: { area: area, type: MSG_TYPES[msgType],
+      students: students.map(st=>{ const { good, care } = gemTagLabels(st.tags); return { name: (st.name || "").trim(), good: good, care: care, note: (st.note || "").trim() }; }) } }));
+  } catch(e){ /* 舊瀏覽器 */ }
 }
 
 document.getElementById("gemBtn").addEventListener("click", ()=>{
