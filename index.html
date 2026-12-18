@@ -855,6 +855,51 @@
   }
   button.gemini:active{ transform:translateY(1px); }
   .gem-hint{ font-size:12px; color:var(--ink-faint); margin:6px 2px 0; line-height:1.6; }
+  .pick-sum[hidden], .ps-row[hidden], .teacher-bar[hidden], #teacherDoneBtn[hidden]{ display:none !important; }
+  .pick-sum{ padding:12px 16px !important; }
+  .ps-row{ display:flex; align-items:center; gap:10px; min-width:0; }
+  .ps-k{ flex:none; font-size:12px; color:var(--ink-faint); }
+  .ps-v{ flex:1; min-width:0; font-weight:700; font-size:14px; color:var(--ink); line-height:1.5; }
+  .ps-edit{ flex:none; }
+  .teacher-sum{ background:var(--surface-2, var(--bg)); border-radius:12px; padding:9px 12px; margin-bottom:12px; }
+  #pickers.collapsed{ display:none; }
+  .pick-done-wrap{ text-align:center; margin:-4px 0 14px; }
+  .pick-done{ background:none; border:1px dashed var(--line); color:var(--ink-soft); border-radius:999px; padding:6px 16px; font-size:13px; cursor:pointer; font-family:var(--sans); }
+  .pick-done:hover{ color:var(--ink); border-color:var(--ink-faint); }
+  .lesson3{ border:2px solid var(--accent); border-radius:14px; padding:14px 16px; margin-bottom:14px; background:var(--surface); }
+  .lesson3 h4{ margin:0 0 10px; font-size:15px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .lesson3 .l3-label{ font-size:12px; font-weight:600; color:var(--ink-soft); background:var(--bg); border-radius:999px; padding:2px 10px; }
+  .lesson3 ol{ list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+  .lesson3 li{ display:flex; gap:10px; align-items:flex-start; }
+  .l3-n{ flex:none; width:24px; height:24px; border-radius:50%; background:var(--accent); color:var(--accent-ink); font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center; }
+  .l3-k{ font-size:12px; color:var(--ink-soft); margin-bottom:2px; }
+  .l3-v{ font-size:14px; line-height:1.65; color:var(--ink); }
+  .l3-none{ color:var(--ink-faint); font-style:italic; }
+  .l3-scope{ display:inline-block; font-size:11px; color:var(--ink-soft); border:1px solid var(--line); border-radius:999px; padding:0 8px; margin-bottom:4px; }
+  .lesson3-empty{ border-style:dashed; }
+  .flow-ref{ background:var(--hl-bg); border:1px solid var(--hl-line); color:var(--hl-ink); border-radius:10px; padding:8px 12px; font-size:13px; margin-bottom:10px; }
+  details.qv-more{ margin-top:6px; }
+  details.qv-more > summary{ cursor:pointer; font-size:13px; color:var(--ink-soft); padding:6px 0; }
+  #printSheet{ display:none; }
+  @media print{
+    body.print-lesson > *:not(#printSheet){ display:none !important; }
+    body.print-lesson #printSheet{ display:block; }
+    @page{ size:A4 portrait; margin:14mm; }
+  }
+  #printSheet{ font-family:var(--sans); color:#222; font-size:12.5pt; line-height:1.6; }
+  #printSheet h1{ font-size:18pt; margin:0 0 4px; }
+  #printSheet .ps-meta{ font-size:10.5pt; color:#555; border-bottom:2px solid #333; padding-bottom:6px; margin-bottom:12px; }
+  #printSheet h2{ font-size:13pt; margin:14px 0 6px; }
+  #printSheet ol{ margin:0; padding-left:20px; }
+  #printSheet .ps-flow{ width:100%; border-collapse:collapse; }
+  #printSheet .ps-flow td{ border-top:1px solid #ccc; padding:5px 6px; vertical-align:top; }
+  #printSheet .ps-flow td:first-child{ width:24%; font-weight:700; white-space:nowrap; }
+  #printSheet .ps-note{ border:1px solid #999; border-radius:6px; height:150px; }
+  #printSheet .ps-ref{ font-size:10pt; color:#555; }
+  .alt-gen{ font-size:13px; color:var(--ink-soft); margin:10px 2px 4px; text-align:center; }
+  button.linkbtn{ background:none; border:none; padding:2px 0; font:inherit; font-weight:600; color:var(--accent);
+    text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  button.linkbtn:hover{ color:var(--ink); }
   .gem-card ol{ margin:4px 0 10px 20px; padding:0; font-size:13.5px; line-height:1.8; color:var(--ink); }
   .gem-card .gem-warn{ background:#fff6d6; color:#6b5200; border-radius:8px; padding:8px 10px; font-size:12.5px; margin-bottom:10px; }
   .gem-card details{ margin-top:8px; font-size:12.5px; color:var(--ink-soft); }
@@ -1085,6 +1130,11 @@
     <button class="ghost" id="logoutBtn" hidden style="margin-top:10px;">登出管理員</button>
   </section>
 
+  <!-- 2026-12-18 第二批：選好的收成一行 -->
+  <section class="card pick-sum" id="pickSum" hidden>
+    <div class="ps-row"><span class="ps-k">課程</span><span class="ps-v" id="pickSumText"></span><button type="button" class="ghost ps-edit" id="pickEditBtn">更改</button></div>
+  </section>
+  <div id="pickers">
   <section class="card">
     <h2 class="section-title"><span class="num">01</span> 級數</h2>
     <div class="level-row" id="levelRow"></div>
@@ -1106,12 +1156,15 @@
     <div class="chapter-row" id="chapterRow"></div>
     <p class="course-hint" id="chapterHint"></p>
   </section>
+  <div class="pick-done-wrap"><button type="button" class="pick-done" id="pickDoneBtn">選好了，收起來 ▴</button></div>
+  </div>
 
 
   <!-- COMMENT TOOL -->
   <section class="card tool-pane active" id="paneComment">
     <h2 class="section-title"><span class="num">05</span> 學生與課堂表現</h2>
 
+    <div class="ps-row teacher-sum" id="teacherSum" hidden><span class="ps-k">署名</span><span class="ps-v" id="teacherSumText"></span><button type="button" class="ghost ps-edit" id="teacherEditBtn">更改</button></div>
     <div class="teacher-bar" id="teacherBar">
       <span class="teacher-bar-label">署名</span>
       <input type="text" id="teacherName" placeholder="例：Ms. Melody Gao" maxlength="30">
@@ -1124,6 +1177,7 @@
       <span class="teacher-bar-label">學校信箱</span>
       <input type="email" id="teacherEmail" placeholder="例：amy.lin@apexagonacademy.org" maxlength="80" autocomplete="email" aria-label="學校信箱，用來直接以學校帳號打開 Gemini">
       <span class="teacher-bar-hint" id="teacherBarHint"></span>
+      <button type="button" class="ghost" id="teacherDoneBtn" hidden>完成</button>
     </div>
 
     <div class="msg-type-bar" id="msgTypeBar">
@@ -1155,9 +1209,10 @@
       <div id="singleExam" class="single-exam" hidden></div>
       <div id="tagGroups"></div>
 
-      <button class="primary" id="genBtn">產生評語草稿</button>
-      <button class="gemini" id="gemBtn">✨ 交給 Gemini 寫（比較像老師親手寫的）</button>
+      <!-- 2026-12-18 第二批：Tiffany 選方案 B，主按鈕＝交給 Gemini，產生草稿改成下面的小字連結 -->
+      <button class="gemini" id="gemBtn">✨ 交給 Gemini 寫</button>
       <div class="gem-hint">會把上面選的課程、勾的表現和你的觀察整理好、自動複製，並打開 Gemini；貼上送出就好。</div>
+      <div class="alt-gen">先看一份草稿 → <button type="button" class="linkbtn" id="genBtn">產生評語草稿</button></div>
 
       <div id="outputArea"></div>
     </div>
@@ -1195,9 +1250,9 @@
           </div>
         </div>
 
-        <button class="primary" id="genBatchBtn">產生全班評語</button>
         <button class="gemini" id="gemBatchBtn">✨ 全班交給 Gemini 寫</button>
         <div class="gem-hint">人數多時會分成幾組（每組 8 位），一組貼一次。</div>
+        <div class="alt-gen">先看一份草稿 → <button type="button" class="linkbtn" id="genBatchBtn">產生全班評語草稿</button></div>
         <div id="batchOutput"></div>
       </div>
     </div>
@@ -1210,6 +1265,7 @@
     <div id="prepContent"></div>
     <div style="margin-top:14px;">
       <button class="ghost" id="copyPrepBtn">複製備課摘要</button>
+      <button class="ghost" id="printPrepBtn">📄 列印這堂課</button>
     </div>
   </section>
 
@@ -1630,7 +1686,7 @@ function renderLevels(){
     el.className = "level-chip" + (i===state.levelIdx ? " active":"");
     setLvHue(el, lv);
     el.innerHTML = `<span class="code">${lv.code}</span><span class="zh">${String(lv.zh).replace("／", "／<wbr>")}</span>`;
-    el.onclick = ()=>{ state.levelIdx = i; state.unitIdx = 0; state.chapterIdx = 0; state.subKey = ALL_KEY; state.levelManual = false; applyAutoLevel(true); renderAll(); refreshOutputStaleness(); };
+    el.onclick = ()=>{ state.levelIdx = i; state.unitIdx = 0; state.chapterIdx = 0; state.subKey = ALL_KEY; state.levelManual = false; saveSeries(); applyAutoLevel(true); renderAll(); refreshOutputStaleness(); };
     row.appendChild(el);
   });
 }
@@ -2085,33 +2141,37 @@ function noTagText(s){
   return String(s.note || "").trim() ? "（沒勾表現，會用你寫的小片段）" : "（無標籤，將產生一般性評語）";
 }
 let batchSkipUnmarked = false;
+// 有沒勾表現的學生就先問（產生草稿、交給 Gemini 都會問）；回傳 true＝已經出現詢問框
+function unmarkedAsk(area, run){
+  const unmarked = batch.roster.filter(isUnmarked);
+  if(!unmarked.length) return false;
+  area.innerHTML = "";
+  const box = document.createElement("div");
+  box.className = "unmarked-ask";
+  const names = unmarked.map(x=>escapeHtml(x.name)).join("、");
+  box.innerHTML = `<b>還有 ${unmarked.length} 位沒有勾表現：</b>${names}<br>`
+    + `沒勾的話，這幾位只會寫上課內容，家長收到的話會很像。名單上已經用黃色標出來了。`
+    + `<div class="row"><button class="primary" data-a="back">回去勾</button>`
+    + (unmarked.length < batch.roster.length ? `<button class="ghost" data-a="skip">先寫其他 ${batch.roster.length - unmarked.length} 位的</button>` : "")
+    + `<button class="ghost" data-a="all">全部照樣寫</button></div>`;
+  box.querySelector('[data-a="back"]').onclick = ()=>{
+    area.innerHTML = "";
+    const idx = batch.roster.indexOf(unmarked[0]);
+    const row = document.querySelector(`#rosterList .roster-row[data-idx="${idx}"]`);
+    if(row){ row.classList.add("open"); const h = row.querySelector(".roster-edit-hint"); if(h) h.textContent = "收起"; row.scrollIntoView({ behavior:"smooth", block:"center" }); }
+  };
+  const sk = box.querySelector('[data-a="skip"]');
+  if(sk) sk.onclick = ()=>{ area.innerHTML = ""; run(true); };
+  box.querySelector('[data-a="all"]').onclick = ()=>{ area.innerHTML = ""; run(false); };
+  area.appendChild(box);
+  return true;
+}
 function renderBatchOutput(e){
   const area = document.getElementById("batchOutput");
   area.innerHTML = "";
   if(!batch.roster.length) return;
   const fromBtn = e && e.type === "click";
-  const unmarked = batch.roster.filter(isUnmarked);
-  if(fromBtn && unmarked.length){
-    const box = document.createElement("div");
-    box.className = "unmarked-ask";
-    const names = unmarked.map(x=>escapeHtml(x.name)).join("、");
-    box.innerHTML = `<b>還有 ${unmarked.length} 位沒有勾表現：</b>${names}<br>`
-      + `沒勾的話，這幾位只會寫上課內容，家長收到的話會很像。名單上已經用黃色標出來了。`
-      + `<div class="row"><button class="primary" data-a="back">回去勾</button>`
-      + `<button class="ghost" data-a="skip">先產生其他 ${batch.roster.length - unmarked.length} 位的</button>`
-      + `<button class="ghost" data-a="all">全部照樣產生</button></div>`;
-    if(unmarked.length === batch.roster.length) box.querySelector('[data-a="skip"]').remove();
-    box.querySelector('[data-a="back"]').onclick = ()=>{
-      area.innerHTML = "";
-      const idx = batch.roster.indexOf(unmarked[0]);
-      const row = document.querySelector(`#rosterList .roster-row[data-idx="${idx}"]`);
-      if(row){ row.classList.add("open"); const h = row.querySelector(".roster-edit-hint"); if(h) h.textContent = "收起"; row.scrollIntoView({ behavior:"smooth", block:"center" }); }
-    };
-    box.querySelector('[data-a="skip"]') && (box.querySelector('[data-a="skip"]').onclick = ()=>{ batchSkipUnmarked = true; renderBatchOutput(); });
-    box.querySelector('[data-a="all"]').onclick = ()=>{ batchSkipUnmarked = false; renderBatchOutput(); };
-    area.appendChild(box);
-    return;
-  }
+  if(fromBtn && unmarkedAsk(area, skip=>{ batchSkipUnmarked = skip; renderBatchOutput(); })) return;
   if(fromBtn) batchSkipUnmarked = false;
   batchSignature = selectionSignature();
 
@@ -4028,7 +4088,7 @@ function markStale(areaId, noticeId, sig, btnLabel){
 
 function refreshOutputStaleness(){
   markStale("outputArea", "staleNotice", outputSignature, "產生評語草稿");
-  markStale("batchOutput", "batchStaleNotice", batchSignature, "產生全班評語");
+  markStale("batchOutput", "batchStaleNotice", batchSignature, "產生全班評語草稿");
 }
 
 function renderOutput(){
@@ -4283,12 +4343,127 @@ function getLevelRange(levelNum){
   return row.querySelector(".exam-range-input").value.trim();
 }
 
+// ═══ 2026-12-18 第二批：這堂課 3 件事、活動對到這一課（內容只取課綱資料，不自己編課綱）═══
+const SKIP_LINE = /文件未|未提供|未特別|^\s*$|^（以下為/;
+const ERR_KEEP = /錯誤|易混淆|容易搞混|特別提醒|特別留意|注意|提醒學生/;
+function cleanLines(arr){ return (arr || []).map(x=>String(x).replace(/\*\*/g, "").trim()).filter(x=>!SKIP_LINE.test(x)); }
+function stripChPrefix(t){ return String(t || "").replace(/^(Ch\d+|Review\s*\d*|U\d+\s*Learn\s*\d+)[:：]\s*/, ""); }
+// 目前選的這一課（單字句型＝某個課次；其他科＝某個單元）；選「全部」時是 null
+function currentLesson(){
+  const lv = currentLevel(), u = currentUnit();
+  const sub = currentSubUnit();
+  if(activeCourse === "vocsen"){
+    if(lv.code === "U"){
+      if(!sub || sub.kind !== "uslot") return null;
+      const unit = lv.levels[sub.slot.unitIdx]; const ch = unit && (unit.chapters || [])[sub.slot.chIdx];
+      return ch ? { kind:"chapter", ch, unit, label:`${unit.label} ${ch.label}` } : null;
+    }
+    if(!sub || sub.kind !== "chapter") return null;
+    const ch = (u.chapters || [])[sub.idx];
+    return ch ? { kind:"chapter", ch, unit:u, label:ch.label } : null;
+  }
+  const ents = prepEntriesFor(activeCourse) || [];
+  if(sub && sub.kind === "entry" && ents[sub.idx]) return { kind:"entry", e:ents[sub.idx], label:ents[sub.idx].label };
+  if(sub && sub.kind === "phonicsUnit" && ents[0]) return { kind:"entry", e:filterPhonicsEntry(ents[0], sub.unit), label:sub.label };
+  if(!getSubUnits().length && ents.length === 1) return { kind:"entry", e:ents[0], label:ents[0].label };
+  return null;
+}
+const ENTRY_GOAL  = { grammar:"文法教學點", speaking:"口說活動", reading:"閱讀教學重點", phonics:"發音教學重點" };
+const ENTRY_ERR   = { grammar:"教學提醒／常見錯誤", speaking:"教學提醒", phonics:"常見錯誤" };
+const ENTRY_CHECK = { grammar:"練習/評量方式", speaking:"評量方式", reading:"評量方式", phonics:"評量／作業形式" };
+function lessonThree(){
+  const L = currentLesson();
+  if(!L) return null;
+  if(L.kind === "chapter"){
+    const ch = L.ch;
+    const raw = firstPattern(ch.sentences);
+    const pat = /^[A-Za-z]/.test(raw) && (raw.match(/[\u4e00-\u9fff]/g) || []).length < 3 ? raw : "";   // 是英文句型才拿來當「用…問答」
+    const words = (ch.wordList && ch.wordList.length ? ch.wordList : []).map(tidySpace).filter(Boolean);
+    const wtxt = words.length ? `（${words.slice(0, 5).join("、")}${words.length > 5 ? " 等 " + words.length + " 個" : ""}）` : "";
+    const goal = pat ? `能用「${pat}」問答，並說出這一課的單字${wtxt}`
+      : raw ? `這一課的重點：${raw}；能聽懂、說出這一課的單字${wtxt}` : `能聽懂、說出這一課的單字${wtxt}`;
+    // 易錯點：課綱的單字句型提醒是整個 Level 一起寫的；挑提到這一課句型或課次的，沒有就列 Level 的
+    const notes = cleanLines(L.unit.notes).filter(x=>ERR_KEEP.test(x));
+    const key = pat ? pat.split(/\s+/).slice(0, 2).join(" ").toLowerCase() : "";
+    const mine = notes.filter(x=>(key && x.toLowerCase().includes(key)) || x.includes(ch.label));
+    const sentNotes = cleanLines(ch.sentences).map(stripChPrefix).filter(x=>/注意|錯|混淆/.test(x)).map(x=>{
+      const m = x.match(/[^。；]*(注意|錯|混淆)[^。；]*/); return m ? m[0].trim() : x; });
+    const errs = mine.length ? mine.concat(sentNotes) : sentNotes.length ? sentNotes : notes;
+    const errScope = mine.length || sentNotes.length ? "" : (notes.length ? "這個 Level 的提醒" : "");
+    const check = pat ? `下課前 3 分鐘：每位學生用「${pat}」問旁邊同學一題、再回答一題，說得出完整句子就算學會。`
+                      : `下課前 3 分鐘：每位學生說出 3 個這一課的單字，說對就算學會。`;
+    return { label:L.label, goal, errs:errs.slice(0, 3), errScope, check, checkFromSyllabus:false };
+  }
+  const f = L.e.fields || {};
+  const goalLines = cleanLines(f[ENTRY_GOAL[activeCourse]]);
+  const errLines = ENTRY_ERR[activeCourse] ? cleanLines(f[ENTRY_ERR[activeCourse]]) : [];
+  const checkLines = cleanLines(f[ENTRY_CHECK[activeCourse]]);
+  return {
+    label: L.label,
+    goal: goalLines.length ? goalLines[0] : "",
+    errs: errLines.slice(0, 3), errScope:"",
+    check: checkLines.length ? checkLines.slice(0, 2).join("；") : "",
+    checkFromSyllabus: true,
+  };
+}
+function stepsOf(course, e){
+  const fs = e.fields || {};
+  const keys = Object.keys(fs).filter(k=> course === "speaking" ? /^教學流程/.test(k)
+    : course === "grammar" ? k === "教學順序/步驟" : course === "reading" ? k === "教學流程／提問重點" : false);
+  for(const k of keys){ const st = cleanLines(fs[k]); if(st.length > 1) return st; }
+  return null;
+}
+// 先找「這一課」自己的教學步驟；找不到才拿同一個 Level 的參考（exact:false，畫面用黃色說明）
+function lessonFlow(code, lvlKey){
+  const L = currentLesson();
+  if(L && L.kind === "entry"){
+    const st = stepsOf(activeCourse, L.e);
+    const b = st && bucketSteps(st);
+    if(b) return { exact:true, source:`這一課的教學步驟：${COURSE_SHORT[activeCourse]}「${L.e.label}」`, buckets:b, mainLabel:detectMainLabel(b.main) };
+  }
+  const key = code === "U" ? ((U_LEVEL_RANGES[state.uLevelIdx] || {}).level || "") : lvlKey;
+  for(const c of ["speaking", "reading", "grammar"]){
+    const ents = (PREP_DATA[c][code] || {})[key] || [];
+    for(const e of ents){
+      const st = stepsOf(c, e); const b = st && bucketSteps(st);
+      if(b) return { exact:false, why: L ? "這一課沒有整理好的活動" : "還沒選課次／單元", source:`同一個 Level 的參考：${COURSE_SHORT[c]}「${e.label}」`, buckets:b, mainLabel:detectMainLabel(b.main) };
+    }
+  }
+  return null;
+}
+function renderLessonCard(){
+  const t = lessonThree();
+  if(!t){
+    const noData = activeCourse !== "vocsen" && !(prepEntriesFor(activeCourse) || []).length;
+    return `<div class="lesson3 lesson3-empty"><h4>這堂課 3 件事</h4><div class="empty-note">${noData
+      ? `這個 Level 沒有${COURSE_SHORT[activeCourse]}的課綱資料，所以整理不出這堂課 3 件事。`
+      : `在上面選一個${activeCourse === "vocsen" ? "課次" : "單元"}，就會整理出這堂課的學習目標、易錯點和下課前怎麼確認學會。`}</div></div>`;
+  }
+  const li = (n, k, body)=>`<li><span class="l3-n">${n}</span><div><div class="l3-k">${k}</div><div class="l3-v">${body}</div></div></li>`;
+  const errHtml = t.errs.length ? (t.errScope ? `<span class="l3-scope">${t.errScope}</span>` : "") + t.errs.map(x=>escapeHtml(x)).join("<br>")
+                                : `<span class="l3-none">課綱沒有標註這一課的易錯點</span>`;
+  return `<div class="lesson3"><h4>這堂課 3 件事 <span class="l3-label">${escapeHtml(t.label)}</span></h4><ol>`
+    + li(1, "學習目標（下課時學生要會的）", t.goal ? escapeHtml(t.goal) : `<span class="l3-none">課綱沒有寫這一課的重點</span>`)
+    + li(2, "易錯點", errHtml)
+    + li(3, t.checkFromSyllabus ? "怎麼確認學會了（課綱的評量方式）" : "下課前怎麼確認學會了（建議）", t.check ? escapeHtml(t.check) : `<span class="l3-none">課綱沒有寫評量方式</span>`)
+    + `</ol></div>`;
+}
+function flowHtml(flow){
+  let h = "";
+  if(!flow.exact) h += `<div class="flow-ref">${escapeHtml(flow.why)}，以下是同一個 Level 的參考。</div>`;
+  h += `<div class="flow-stage"><span class="stage-tag">Warm-up 暖身</span><ul>${flow.buckets.warmup.map(s=>`<li>${escapeHtml(s)}</li>`).join("")}</ul></div>`;
+  h += `<div class="flow-stage"><span class="stage-tag">${escapeHtml(flow.mainLabel)}</span><ul>${flow.buckets.main.map(s=>`<li>${escapeHtml(s)}</li>`).join("")}</ul></div>`;
+  h += `<div class="flow-stage"><span class="stage-tag">Wrap-up 收尾</span><ul>${flow.buckets.wrapup.map(s=>`<li>${escapeHtml(s)}</li>`).join("")}</ul></div>`;
+  h += `<div class="flow-source">${escapeHtml(flow.source)}，依教學步驟順序分成三段。</div>`;
+  return h;
+}
+
 function renderQuickView(u, code, lvlKey){
   const patterns = extractCorePatterns(u);
   const warnings = collectErrorWarnings(u, code, lvlKey);
-  const flow = buildActivityFlow(code, lvlKey);
+  const flow = lessonFlow(code, lvlKey);
 
-  let html = `<div class="quick-view">`;
+  let html = `<div class="quick-view">` + renderLessonCard();
 
   if(typeof u.level === "number"){
     const examDate = getExamDate(u.level);
@@ -4301,6 +4476,10 @@ function renderQuickView(u, code, lvlKey){
     }
   }
 
+  html += `<div class="qv-block"><h4>🎯 建議教學活動流程</h4>`;
+  html += flow ? flowHtml(flow) : `<div class="empty-note">這個 Level 查無足夠完整的教學步驟可以整理，請參考下方各科教學流程欄位自行安排。</div>`;
+  html += `</div>`;
+  html += `<details class="qv-more"><summary>看整個 Level 的句型和易錯點</summary>`;
   html += `<div class="qv-block"><h4>📌 當課核心句型</h4>`;
   if(patterns.length){
     html += `<ul>${patterns.map(p=>`<li><b>${escapeHtml(p.label)}：</b>${escapeHtml(p.pattern)}</li>`).join("")}</ul>`;
@@ -4317,16 +4496,7 @@ function renderQuickView(u, code, lvlKey){
   }
   html += `</div>`;
 
-  html += `<div class="qv-block"><h4>🎯 建議教學活動流程</h4>`;
-  if(flow){
-    html += `<div class="flow-stage"><span class="stage-tag">Warm-up 暖身</span><ul>${flow.buckets.warmup.map(s=>`<li>${escapeHtml(s)}</li>`).join("")}</ul></div>`;
-    html += `<div class="flow-stage"><span class="stage-tag">${escapeHtml(flow.mainLabel)}</span><ul>${flow.buckets.main.map(s=>`<li>${escapeHtml(s)}</li>`).join("")}</ul></div>`;
-    html += `<div class="flow-stage"><span class="stage-tag">Wrap-up 收尾</span><ul>${flow.buckets.wrapup.map(s=>`<li>${escapeHtml(s)}</li>`).join("")}</ul></div>`;
-    html += `<div class="flow-source">${escapeHtml(flow.source)}，依教學步驟順序分成三段。</div>`;
-  } else {
-    html += `<div class="empty-note">此 Level 查無足夠完整的教學步驟可供整理成三階段流程，請參考下方各科教學流程欄位自行安排。</div>`;
-  }
-  html += `</div>`;
+  html += `</details>`;
 
   html += `</div>`;
   return html;
@@ -4491,10 +4661,56 @@ function currentSubUnit(){
   return subs.find(s=>s.key === state.subKey) || null;   // null = 全部
 }
 
+// ── 選好的收成一行（2026-12-18 第二批）──
+const SERIES_KEY = "iee_series_v1";
+function saveSeries(){ try{ localStorage.setItem(SERIES_KEY, String(state.levelIdx)); }catch(e){} }
+function loadSeries(){
+  try{ const v = localStorage.getItem(SERIES_KEY); if(v === null) return null; const n = Number(v); return (n >= 0 && n < CURRICULUM.length) ? n : null; }catch(e){ return null; }
+}
+function activeSubLabel(){
+  const subs = getSubUnits();
+  if(!subs.length) return "";
+  if(state.tool === "comment"){
+    const lv = currentLevel();
+    const uMode = lv.code === "U" || activeCourse !== "vocsen";
+    const s = uMode ? (subs.find(x=>x.key === state.subKey) || subs[0]) : subs[state.chapterIdx];
+    return s ? s.label : "";
+  }
+  const cur = currentSubUnit();
+  return cur ? cur.label : "全部";
+}
+function pickSummaryText(){
+  const lv = currentLevel();
+  let lvl;
+  if(usesAcademicLevel()) lvl = "Level " + ((U_LEVEL_RANGES[state.uLevelIdx] || {}).level || "");
+  else lvl = lv.noSeriesStructure ? String(currentUnit().label).replace(/（.*$/, "") : currentUnit().label;
+  const sub = activeSubLabel();
+  return [`${lv.code} ${lv.zh}`, COURSE_SHORT[activeCourse], lvl, sub].filter(Boolean).join("・");
+}
+let pickCollapsed = loadSeries() !== null;     // 用過的老師一打開就是收起來的；第一次用的人先看到全部選項
+function renderPickSummary(){
+  const t = document.getElementById("pickSumText");
+  if(t) t.textContent = pickSummaryText();
+  document.getElementById("pickSum").hidden = !pickCollapsed;
+  document.getElementById("pickers").classList.toggle("collapsed", pickCollapsed);
+}
+function setPickCollapsed(on, fromChip){
+  if(fromChip){ saveSeries(); }
+  pickCollapsed = on;
+  renderPickSummary();
+  if(on && fromChip){
+    const sum = document.getElementById("pickSum");
+    if(sum.getBoundingClientRect().top < 0) sum.scrollIntoView({ block:"start", behavior:"smooth" });
+  }
+}
+document.getElementById("pickEditBtn").addEventListener("click", ()=> setPickCollapsed(false));
+document.getElementById("pickDoneBtn").addEventListener("click", ()=>{ saveSeries(); setPickCollapsed(true, true); });
+
 function renderChapterSection(){
   const section = document.getElementById("chapterSection");
   const subs = getSubUnits();
   section.hidden = subs.length === 0;
+  renderPickSummary();
   if(!subs.length) return;
 
   const titleEl = document.querySelector("#chapterSection .section-title");
@@ -4516,7 +4732,7 @@ function renderChapterSection(){
       el.textContent = s.label;
       el.onclick = ()=>{
         if(uMode) state.subKey = s.key; else state.chapterIdx = i;
-        renderChapterSection(); refreshOutputStaleness();
+        renderChapterSection(); refreshOutputStaleness(); setPickCollapsed(true, true);
       };
       row.appendChild(el);
     });
@@ -4529,7 +4745,7 @@ function renderChapterSection(){
       if(s.key===ALL_KEY) setLvHue(el, lv); else { el.style.setProperty("--chip-hue", COURSE_META[activeCourse].hue); el.style.setProperty("--chip-ink", COURSE_META[activeCourse].hue); el.style.setProperty("--chip-on", "#fff"); }
       el.textContent = s.label;
       el.title = s.label;
-      el.onclick = ()=>{ state.subKey = s.key; renderChapterSection(); renderPrepTool(); };
+      el.onclick = ()=>{ state.subKey = s.key; renderChapterSection(); renderPrepTool(); setPickCollapsed(true, true); };
       row.appendChild(el);
     });
   }
@@ -4620,7 +4836,15 @@ function prepPlainText(){
   const qCode = lv.code, qLvlKey = String(u.level);
   const patterns = extractCorePatterns(u);
   const warnings = collectErrorWarnings(u, qCode, qLvlKey);
-  const flow = buildActivityFlow(qCode, qLvlKey);
+  const flow = lessonFlow(qCode, qLvlKey);
+  const t3 = lessonThree();
+  if(t3){
+    lines.push(`【這堂課 3 件事｜${t3.label}】`);
+    lines.push("1. 學習目標：" + (t3.goal || "（課綱沒有寫）"));
+    lines.push("2. 易錯點：" + (t3.errs.length ? t3.errs.join("；") : "（課綱沒有標註）"));
+    lines.push("3. 怎麼確認學會了：" + (t3.check || "（課綱沒有寫）"));
+    lines.push("");
+  }
   lines.push("【📌 當課核心句型】");
   if(patterns.length) patterns.forEach(p=>lines.push(`・${p.label}：${p.pattern}`));
   else lines.push("（未偵測到明確句型公式）");
@@ -4635,7 +4859,7 @@ function prepPlainText(){
     flow.buckets.main.forEach(s=>lines.push("  ・" + s));
     lines.push("Wrap-up 收尾：");
     flow.buckets.wrapup.forEach(s=>lines.push("  ・" + s));
-    lines.push(`（${flow.source}，依教學步驟順序分成三段）`);
+    lines.push(`（${flow.exact ? "" : flow.why + "，"}${flow.source}，依教學步驟順序分成三段）`);
   } else {
     lines.push("（查無足夠完整的教學步驟可供整理）");
   }
@@ -4706,6 +4930,29 @@ document.getElementById("toolTabs").addEventListener("click", e=>{
   else refreshOutputStaleness();
 });
 
+// 列印這堂課（2026-12-18 第二批）：一張 A4，只有這堂課 3 件事＋活動流程＋空白課後筆記（手寫）
+document.getElementById("printPrepBtn").addEventListener("click", ()=>{
+  const t = lessonThree();
+  if(!t){ showToast(`先在上面選一個${activeCourse === "vocsen" ? "課次" : "單元"}，再按列印`); return; }
+  const lv = currentLevel(), u = currentUnit();
+  const lvl = usesAcademicLevel() ? "Level " + ((U_LEVEL_RANGES[state.uLevelIdx] || {}).level || "") : u.label;
+  const flow = lessonFlow(lv.code, String(u.level));
+  const rows = flow ? [["暖身", flow.buckets.warmup], [/分組/.test(flow.mainLabel) ? "分組練習" : "主要練習", flow.buckets.main], ["收尾", flow.buckets.wrapup]]
+    .map(([k, arr])=>`<tr><td>${escapeHtml(k)}</td><td>${arr.map(escapeHtml).join("<br>")}</td></tr>`).join("") : "";
+  const sheet = document.getElementById("printSheet");
+  sheet.innerHTML = `<h1>${escapeHtml(lv.code + " " + lv.zh + " " + lvl + " " + t.label)}｜${escapeHtml(COURSE_SHORT[activeCourse])}</h1>`
+    + `<div class="ps-meta">${escapeHtml(teacher.name || "")}　日期 ________　班別 ________</div>`
+    + `<h2>這堂課 3 件事</h2><ol>`
+    + `<li><b>學習目標：</b>${escapeHtml(t.goal || "（課綱沒有寫）")}</li>`
+    + `<li><b>易錯點：</b>${t.errs.length ? t.errs.map(escapeHtml).join("；") : "（課綱沒有標註）"}</li>`
+    + `<li><b>怎麼確認學會了：</b>${escapeHtml(t.check || "（課綱沒有寫）")}</li></ol>`
+    + (flow ? `<h2>活動流程</h2>${flow.exact ? "" : `<div class="ps-ref">${escapeHtml(flow.why)}，以下是同一個 Level 的參考（${escapeHtml(flow.source.replace(/^同一個 Level 的參考：/, ""))}）。</div>`}<table class="ps-flow">${rows}</table>` : "")
+    + `<h2>課後筆記</h2><div class="ps-note"></div>`;
+  document.body.classList.add("print-lesson");
+  const done = ()=>{ document.body.classList.remove("print-lesson"); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  window.print();
+});
 document.getElementById("copyPrepBtn").addEventListener("click", ()=>copyText(
   prepPlainText().replace(/\*\*/g, "").split("\n").filter(l=>!/文件未|未提供|^\s*[-•・]?\s*未特別/.test(l)).join("\n")));
 document.getElementById("genBtn").addEventListener("click", renderOutput);
@@ -5465,14 +5712,20 @@ document.getElementById("makeupDate").addEventListener("input", e=>{ makeupDate 
 
 document.getElementById("gemBatchBtn").addEventListener("click", ()=>{
   if(!batch.roster.length) return;
-  const vis = visibleTagIds();
-  gemSend(batch.roster.map(s=>({ name: s.name, tags: Array.from(s.tags || []).filter(id=>vis.has(id)), note: s.note || "", grades: s.grades || {}, weak: s.weak || [] })), "batchOutput");
+  const area = document.getElementById("batchOutput");
+  if(unmarkedAsk(area, skip=>gemBatchGo(skip))) return;
+  gemBatchGo(false);
 });
+function gemBatchGo(skip){
+  const vis = visibleTagIds();
+  gemSend((skip ? batch.roster.filter(s=>!isUnmarked(s)) : batch.roster).map(s=>({ name: s.name, tags: Array.from(s.tags || []).filter(id=>vis.has(id)), note: s.note || "", grades: s.grades || {}, weak: s.weak || [] })), "batchOutput");
+}
 
 document.getElementById("batchStyleRow").addEventListener("change", ()=>{
   if(document.getElementById("batchOutput").children.length) renderBatchOutput();
 });
 
+{ const sv = loadSeries(); if(sv !== null) state.levelIdx = sv; }
 loadTeacher();
 document.getElementById("teacherName").value = teacher.name;
 document.getElementById("parentHonorific").value = teacher.parent;
@@ -5486,6 +5739,18 @@ function onTeacherChange(){
   clearTimeout(onTeacherChange._t);
   onTeacherChange._t = setTimeout(()=>{ document.getElementById("teacherBarHint").textContent = ""; }, 1200);
 }
+// 署名填過就收成一行（2026-12-18 第二批）
+let teacherEditing = false;
+function renderTeacherSum(){
+  const done = !!teacher.name && !teacherEditing;
+  document.getElementById("teacherSum").hidden = !done;
+  document.getElementById("teacherBar").hidden = done;
+  document.getElementById("teacherDoneBtn").hidden = !teacher.name;
+  document.getElementById("teacherSumText").textContent = `${teacher.name}・${teacher.parent}` + (teacher.email ? "" : "（還沒填學校信箱）");
+}
+document.getElementById("teacherEditBtn").addEventListener("click", ()=>{ teacherEditing = true; renderTeacherSum(); document.getElementById("teacherName").focus(); });
+document.getElementById("teacherDoneBtn").addEventListener("click", ()=>{ onTeacherChange(); teacherEditing = false; renderTeacherSum(); });
+renderTeacherSum();
 document.getElementById("teacherName").addEventListener("change", onTeacherChange);
 document.getElementById("parentHonorific").addEventListener("change", onTeacherChange);
 document.getElementById("teacherEmail").addEventListener("change", onTeacherChange);
@@ -5502,5 +5767,6 @@ if(batch.roster.length){
 renderAll();
 renderTagGroups();
 </script>
+<div id="printSheet" aria-hidden="true"></div>
 </body>
 </html>
