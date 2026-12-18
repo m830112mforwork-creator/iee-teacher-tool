@@ -22,6 +22,7 @@
     --accent-soft:#e4e8f3;
     --warn-bg:#f7e9df;
     --warn-ink:#7a3f1f;
+    --hl-bg:#fff6d6; --hl-line:#e8c75a; --hl-ink:#6b5310;
     --good-bg:#e6efe4;
     --good-ink:#2f5232;
     --shadow: 0 1px 2px rgba(30,32,20,0.06), 0 6px 20px rgba(30,32,20,0.06);
@@ -43,6 +44,7 @@
       --accent-soft:#2b3350;
       --warn-bg:#3a2c1f;
       --warn-ink:#e8b98c;
+      --hl-bg:#3a331a; --hl-line:#8a7428; --hl-ink:#f0d987;
       --good-bg:#233225;
       --good-ink:#a9d0ab;
       --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 6px 20px rgba(0,0,0,0.35);
@@ -61,6 +63,7 @@
     --accent-soft:#2b3350;
     --warn-bg:#3a2c1f;
     --warn-ink:#e8b98c;
+    --hl-bg:#3a331a; --hl-line:#8a7428; --hl-ink:#f0d987;
     --good-bg:#233225;
     --good-ink:#a9d0ab;
     --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 6px 20px rgba(0,0,0,0.35);
@@ -266,6 +269,12 @@
   .roster-name{ font-weight:700; font-size:13px; flex:none; min-width:64px; }
   .roster-tags{ flex:1; min-width:0; font-size:11.5px; color:var(--ink-soft); line-height:1.5; }
   .roster-tags.none{ color:var(--ink-faint); font-style:italic; }
+  .roster-row.unmarked{ background:var(--hl-bg); border-color:var(--hl-line); }
+  .roster-row.unmarked .roster-tags.none{ color:var(--hl-ink); font-style:normal; }
+  .unmarked-ask{ background:var(--hl-bg); border:1px solid var(--hl-line); color:var(--hl-ink);
+    border-radius:10px; padding:12px 14px; font-size:13px; line-height:1.7; margin:14px 0 10px; }
+  .unmarked-ask .row{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .unmarked-ask button{ font-size:12.5px; }
   .roster-badge{
     flex:none; font-family:var(--mono); font-size:10px; font-weight:700;
     color:var(--accent); border:1px solid var(--accent);
@@ -1140,7 +1149,7 @@
         <input type="text" id="studentName" placeholder="學生姓名／暱稱（可留空）" maxlength="20">
       </div>
       <div style="margin-bottom:14px;">
-        <textarea id="ownNote" rows="2" placeholder="老師的個別觀察（可留空）—— 例：好勝心蠻強，寫錯會有點小挫折，但很快就調整回來"></textarea>
+        <textarea id="ownNote" rows="2" placeholder="今天印象最深的一個小片段（可留空）—— 例：Leo 今天自己舉手，把整段 Chant 唸完，唸完自己笑了"></textarea>
       </div>
 
       <div id="singleExam" class="single-exam" hidden></div>
@@ -1506,6 +1515,7 @@ let state = {
   chapterIdx: 0,
   tool: "comment",
   selectedTags: new Set(),
+  levelManual: false,   // 老師自己點過 Level 就不再自動換
 };
 
 function stripParens(s){
@@ -1557,7 +1567,11 @@ function firstPattern(sentArr){
   const eMatches = s.match(/[A-Z][A-Za-z0-9',._\-\/ ]{2,60}\./g);
   if(eMatches){ const good = eMatches.find(x=>x.includes(" ")); if(good) return good.trim(); }
   const m2 = s.match(/^([^。；]+)/);
-  return (m2 ? m2[1] : s).slice(0,50).trim();
+  let out = (m2 ? m2[1] : s).slice(0,50).trim();
+  // 切在括號中間會剩半個括號（U6 Learn 1「（需在單字旁標示出原型動詞」），把沒收尾的括號那段拿掉
+  if(out.split("（").length > out.split("）").length) out = out.slice(0, out.lastIndexOf("（")).trim();
+  if(out.split("(").length > out.split(")").length) out = out.slice(0, out.lastIndexOf("(")).trim();
+  return out;
 }
 
 function currentLevel(){ return CURRICULUM[state.levelIdx]; }        // 現在選的「級數」= Adventures/Pacesetters/... 系列
@@ -1616,7 +1630,7 @@ function renderLevels(){
     el.className = "level-chip" + (i===state.levelIdx ? " active":"");
     setLvHue(el, lv);
     el.innerHTML = `<span class="code">${lv.code}</span><span class="zh">${String(lv.zh).replace("／", "／<wbr>")}</span>`;
-    el.onclick = ()=>{ state.levelIdx = i; state.unitIdx = 0; state.chapterIdx = 0; state.subKey = ALL_KEY; renderAll(); refreshOutputStaleness(); };
+    el.onclick = ()=>{ state.levelIdx = i; state.unitIdx = 0; state.chapterIdx = 0; state.subKey = ALL_KEY; state.levelManual = false; applyAutoLevel(true); renderAll(); refreshOutputStaleness(); };
     row.appendChild(el);
   });
 }
@@ -1696,7 +1710,7 @@ function renderUnits(){
       el.innerHTML = showRange
         ? `<span class="u-num">Level ${r.level}</span><span class="u-body"><span class="u-title">${uRangeLabel(r)}</span></span>`
         : `<span class="u-num-solo">Level ${r.level}</span>`;
-      el.onclick = ()=>{ state.uLevelIdx = i; state.subKey = ALL_KEY; renderAll(); refreshOutputStaleness(); };
+      el.onclick = ()=>{ state.uLevelIdx = i; state.subKey = ALL_KEY; state.levelManual = true; renderAll(); refreshOutputStaleness(); };
       list.appendChild(el);
     });
     return;
@@ -1710,7 +1724,7 @@ function renderUnits(){
     el.innerHTML = showTitle
       ? `<span class="u-num">${lv.levelUnit} ${u.level}</span><span class="u-body"><span class="u-title">${u.label}</span></span>`
       : `<span class="u-num-solo">${u.label}</span>`;
-    el.onclick = ()=>{ state.unitIdx = i; state.chapterIdx = 0; state.subKey = ALL_KEY; renderAll(); refreshOutputStaleness(); };
+    el.onclick = ()=>{ state.unitIdx = i; state.chapterIdx = 0; state.subKey = ALL_KEY; state.levelManual = true; renderAll(); refreshOutputStaleness(); };
     list.appendChild(el);
   });
 }
@@ -1985,11 +1999,12 @@ function renderRoster(){
     row.dataset.idx = idx;
 
     const summary = tagSummary(s.tags);
+    if(isUnmarked(s)) row.classList.add("unmarked");
     const head = document.createElement("div");
     head.className = "roster-head";
     head.innerHTML = `<span class="roster-chevron">▸</span>`
       + `<span class="roster-name">${escapeHtml(s.name)}</span>`
-      + `<span class="roster-tags${summary ? "" : " none"}">${summary ? escapeHtml(summary) : "（無標籤，將產生一般性評語）"}</span>`
+      + `<span class="roster-tags${summary ? "" : " none"}">${summary ? escapeHtml(summary) : noTagText(s)}</span>`
       + (s.touched ? `<span class="roster-badge">已調整</span>` : "")
       + `<span class="roster-edit-hint">${row.classList.contains("open") ? "收起" : "調整表現"}</span>`;
     head.onclick = ()=>{ row.classList.toggle("open"); head.querySelector(".roster-edit-hint").textContent = row.classList.contains("open") ? "收起" : "調整表現"; };
@@ -2001,9 +2016,13 @@ function renderRoster(){
     const note = document.createElement("textarea");
     note.className = "roster-note";
     note.rows = 1;
-    note.placeholder = `${s.name} 這週的個別觀察（建議寫一句，可留空）`;
+    note.placeholder = `${s.name} 今天印象最深的一個小片段（建議寫一句，可留空）`;
     note.value = s.note || "";
-    note.addEventListener("input", ()=>{ s.note = note.value; saveBatch(); });
+    note.addEventListener("input", ()=>{
+      s.note = note.value; saveBatch();
+      row.classList.toggle("unmarked", isUnmarked(s));
+      const tg = head.querySelector(".roster-tags.none"); if(tg) tg.textContent = noTagText(s);
+    });
     noteWrap.appendChild(note);
     row.appendChild(noteWrap);
     if(msgType && msgType !== "weekly"){
@@ -2055,20 +2074,56 @@ function batchStyle(){
   return el ? el.value : "message";
 }
 
-function renderBatchOutput(){
+// 2026-12-18 第一批：一般週報時，沒勾任何表現、也沒寫個別觀察的學生（家長會收到幾乎一樣的話）
+function isUnmarked(s){
+  if(msgType && msgType !== "weekly") return false;
+  const vis = visibleTagIds();
+  return !(s.tags || []).some(t=>vis.has(t)) && !String(s.note || "").trim();
+}
+function noTagText(s){
+  if(isUnmarked(s)) return "還沒勾表現（會只寫上課內容，不會有對孩子的具體觀察）";
+  return String(s.note || "").trim() ? "（沒勾表現，會用你寫的小片段）" : "（無標籤，將產生一般性評語）";
+}
+let batchSkipUnmarked = false;
+function renderBatchOutput(e){
   const area = document.getElementById("batchOutput");
   area.innerHTML = "";
   if(!batch.roster.length) return;
+  const fromBtn = e && e.type === "click";
+  const unmarked = batch.roster.filter(isUnmarked);
+  if(fromBtn && unmarked.length){
+    const box = document.createElement("div");
+    box.className = "unmarked-ask";
+    const names = unmarked.map(x=>escapeHtml(x.name)).join("、");
+    box.innerHTML = `<b>還有 ${unmarked.length} 位沒有勾表現：</b>${names}<br>`
+      + `沒勾的話，這幾位只會寫上課內容，家長收到的話會很像。名單上已經用黃色標出來了。`
+      + `<div class="row"><button class="primary" data-a="back">回去勾</button>`
+      + `<button class="ghost" data-a="skip">先產生其他 ${batch.roster.length - unmarked.length} 位的</button>`
+      + `<button class="ghost" data-a="all">全部照樣產生</button></div>`;
+    if(unmarked.length === batch.roster.length) box.querySelector('[data-a="skip"]').remove();
+    box.querySelector('[data-a="back"]').onclick = ()=>{
+      area.innerHTML = "";
+      const idx = batch.roster.indexOf(unmarked[0]);
+      const row = document.querySelector(`#rosterList .roster-row[data-idx="${idx}"]`);
+      if(row){ row.classList.add("open"); const h = row.querySelector(".roster-edit-hint"); if(h) h.textContent = "收起"; row.scrollIntoView({ behavior:"smooth", block:"center" }); }
+    };
+    box.querySelector('[data-a="skip"]') && (box.querySelector('[data-a="skip"]').onclick = ()=>{ batchSkipUnmarked = true; renderBatchOutput(); });
+    box.querySelector('[data-a="all"]').onclick = ()=>{ batchSkipUnmarked = false; renderBatchOutput(); };
+    area.appendChild(box);
+    return;
+  }
+  if(fromBtn) batchSkipUnmarked = false;
   batchSignature = selectionSignature();
 
   const style = batchStyle();
-  const results = batch.roster.map(s=>({ name:s.name, text: msgType === "weekly"
+  const who = batchSkipUnmarked ? batch.roster.filter(s=>!isUnmarked(s)) : batch.roster;
+  const results = who.map(s=>({ name:s.name, text: msgType === "weekly"
     ? generateComment(style, s.name, s.tags, s.note || "")
     : examMessage(msgType, s) }));
 
   const head = document.createElement("div");
   head.className = "batch-out-head";
-  head.innerHTML = `<h3>全班評語草稿</h3><span class="batch-out-count">${results.length} 位</span>`;
+  head.innerHTML = `<h3>全班評語草稿</h3><span class="batch-out-count">${results.length} 位${who.length < batch.roster.length ? `（先跳過 ${batch.roster.length - who.length} 位沒勾的）` : ""}</span>`;
   const copyAll = document.createElement("button");
   copyAll.className = "ghost";
   copyAll.textContent = "複製全部";
@@ -2329,6 +2384,21 @@ const TEACHING_NOTE = [
 ];
 
 // 對孩子整體的評價（語料：「真的是一個很活潑、很可愛的孩子！」）
+// 2026-12-18 Tiffany 選第一批：不能寫老師沒看到的事。帶 need 的句子要勾了其中一個表現才會出現
+const OVERALL_NEED = {
+  "願意嘗試、也願意開口，這對這個年紀的孩子來說很難得": ["a8","b1","b3","d1","d11","d4"],
+  "孩子在班上很自然地帶動了其他同學，老師很謝謝有這樣的孩子": ["b9","d7","b4"],
+  "看得出來孩子是喜歡英文課的，這份喜歡比什麼都重要": ["d5","d10","b7","b3","d11"],
+  "上課的參與沒有問題，現在需要的只是多一點時間和練習": { not: ["c4","c7","c10"] },
+};
+function overallPool(sign, tags){
+  return OVERALL_IMPRESSION[sign].filter(x=>{
+    const n = OVERALL_NEED[x];
+    if(!n) return true;
+    if(Array.isArray(n)) return n.some(id=>tags.includes(id));
+    return !n.not.some(id=>tags.includes(id));
+  });
+}
 const OVERALL_IMPRESSION = {
   "+": [
     "看得出來孩子是喜歡英文課的，這份喜歡比什麼都重要",
@@ -3554,6 +3624,8 @@ function v2Praise(name, tagIds, lessonShown){
   }).filter(Boolean);
   const frags = pool;
   if(!frags.length){
+    // 有勾要留意的地方時，不寫「狀況很穩定／沒有特別需要提出的」，直接由提醒那段講
+    if(tagIds.some(id=>FRAG[id] && FRAG[id].pos === "-")) return "";
     return pick([
       `${nm(name)}這堂課的狀況很穩定，跟著進度走沒有問題`,
       `${nm(name)}今天的學習狀態不錯，該掌握的都有跟上`,
@@ -3795,6 +3867,8 @@ function generateCommentV2(rawName, tags, ownNote){
 
   const concern = v2Concern(name, tags);
   let eduUsed = false, concernShown = false, praiseShown = false;
+  // 老師真的勾了正向表現，才寫「老師看在眼裡」「整體評價」這類稱讚；沒勾就只寫上課內容、教育觀點和結尾
+  const hasPos = tags.some(id=>FRAG[id] && FRAG[id].pos === "+");
   const lesson  = v2Lesson();
   const own     = v2OwnNote(ownNote);
 
@@ -3827,10 +3901,11 @@ function generateCommentV2(rawName, tags, ownNote){
                      : (!eduUsed && Math.random() < (concern ? 0.68 : 0.4)
                         ? fill(pick(teachNotesFor(activeCourse).filter(x=>concern || !CARE_WORDS.test(x))))
                           + endMark(0.25) + maybeEmoji(0.22) : ""),
-    view:     ()=> (Math.random() < 0.4 && (concern ? concernShown : praiseShown))
+    view:     ()=> (Math.random() < 0.4 && (concern ? concernShown : (praiseShown && hasPos)))
                      ? pick(TEACHER_VIEW[concern ? "-" : "+"]) + softEnd(0.06) + maybeEmoji(0.28) : "",
-    overall:  ()=> (Math.random() < 0.45 && (concern ? concernShown : praiseShown))
-                     ? pick(OVERALL_IMPRESSION[concern ? "-" : "+"]) + softEnd(0.06) + maybeEmoji(0.3) : "",
+    overall:  ()=> { const pool = overallPool(concern ? "-" : "+", tags);
+                     return (pool.length && Math.random() < 0.45 && (concern ? concernShown : (praiseShown && hasPos)))
+                       ? pick(pool) + softEnd(0.06) + maybeEmoji(0.3) : ""; },
     edu:      ()=> { const e = Math.random() < 0.85 ? eduLine(tags) : ""; eduUsed = !!e; return e ? e + endMark(0.3) : ""; },
     close:    ()=> v2Closing(name, !!concern),
   };
@@ -4481,7 +4556,7 @@ function renderPrepTool(){
   const content = document.getElementById("prepContent");
 
   if(lv.noSeriesStructure){
-    content.innerHTML = `<div class="empty-note">Level J 沒有跨科目備課資料，內容請參考「單字一覽表」分頁（教材進度範圍與教學提醒）。</div>`;
+    content.innerHTML = `<div class="empty-note">Level J 目前只有教材進度範圍，還沒有整理好的備課資料（句型、易錯點、教學活動）。備課請看 J 級的原始教案。</div>`;
     return;
   }
 
@@ -4538,7 +4613,7 @@ function prepPlainText(){
   const lines = [`${lv.zh}${lv.code}級 ${lv.en} ${u.label} 備課摘要`, ""];
 
   if(lv.noSeriesStructure){
-    lines.push("Level J 沒有跨科目備課資料，內容請參考單字一覽表分頁。");
+    lines.push("Level J 目前只有教材進度範圍，還沒有整理好的備課資料；備課請看 J 級的原始教案。");
     return lines.join("\n");
   }
 
@@ -4672,6 +4747,7 @@ FIELD_PATHS.forEach(({path, key})=>{
       }
     });
     renderExamSummary();
+    if(path === "levelRanges") applyAutoLevel();
     applyAutoMsgType();
     if(state.tool === "prep") renderPrepTool();
   }, err=>{
@@ -4731,6 +4807,30 @@ function rangeHit(str, today){
     if(today >= st && today <= en) return true;
   }
   return false;
+}
+// 2026-12-18 第一批：Level 自動選「今天所在的課程期間」；老師自己點過 Level 就尊重老師的選擇
+function termLevelToday(){
+  if(typeof examRows === "undefined") return null;
+  const today = new Date();
+  const r = examRows.find(x=>rangeHit(x.rangeInput.value, today));
+  return r ? String(r.level) : null;
+}
+function applyAutoLevel(noRender){
+  if(state.levelManual) return false;
+  const n = termLevelToday();
+  if(!n) return false;
+  const lv = currentLevel();
+  if(lv.noSeriesStructure) return false;               // J 級的「Level」是科目，不是期別
+  let changed = false;
+  if(usesAcademicLevel()){
+    const i = U_LEVEL_RANGES.findIndex(r=>String(r.level) === n);
+    if(i >= 0 && i !== state.uLevelIdx){ state.uLevelIdx = i; state.subKey = ALL_KEY; changed = true; }
+  } else {
+    const i = lv.levels.findIndex(u=>String(u.level) === n);
+    if(i >= 0 && i !== state.unitIdx){ state.unitIdx = i; state.chapterIdx = 0; state.subKey = ALL_KEY; changed = true; }
+  }
+  if(changed && !noRender){ renderAll(); refreshOutputStaleness(); }
+  return changed;
 }
 function renderExamSummary(){
   const box = document.getElementById("examSummary");
@@ -5153,7 +5253,7 @@ function mdRange(str, today){
   }
   return best;
 }
-// 依日期自動選：考試前 7 天＝考前提醒；考試第一天到考完後 14 天＝考後成績
+// 依日期自動選：考試前 7 天＝考前提醒；考試期間＝一般週報（2026-12-18 第一批）；考完隔天到考完後 14 天＝考後成績
 function autoMsgType(){
   if(typeof examRows === "undefined") return null;
   const today = new Date(), DAY = 864e5;
@@ -5161,7 +5261,8 @@ function autoMsgType(){
     const rg = mdRange(r.input.value, today);
     if(!rg) continue;
     if(today >= rg.st - 7 * DAY && today < rg.st) return { type:"preexam", level:r.level, range:r.input.value };
-    if(today >= rg.st && today <= rg.en.getTime() + 14 * DAY) return { type:"postexam", level:r.level, range:r.input.value };
+    if(today >= rg.st && today <= rg.en) return { type:"weekly", during:true, level:r.level, range:r.input.value };
+    if(today > rg.en && today <= rg.en.getTime() + 14 * DAY) return { type:"postexam", level:r.level, range:r.input.value };
   }
   return { type:"weekly" };
 }
@@ -5170,7 +5271,9 @@ function applyAutoMsgType(){
   if(!a) return;
   if(!msgTypeManual) msgType = a.type;
   const hint = document.getElementById("msgTypeHint");
-  if(hint) hint.textContent = a.type === "weekly" ? "" :
+  if(hint) hint.textContent = a.during ? `Level ${a.level} 階級考進行中（${a.range}），先寫一般週報；考完隔天會自動換成考後成績。`
+    : a.type === "postexam" ? `階級考考完了（Level ${a.level}，${a.range}），要寫考後成績嗎？已經幫你選好，可以改。`
+    : a.type === "weekly" ? "" :
     `依階級考日期自動選好（Level ${a.level} 階級考 ${a.range}），可以改。`;
   renderMsgType();
 }
