@@ -981,6 +981,12 @@
 
   /* ═══ 2026-12-16 優化（工具切換置頂、日期摘要、批次觀察欄）═══ */
   .tool-tabs.top{ margin:0 0 16px; }
+  /* 2026-12-18 工具切換要明顯（Tiffany）：選到的深紫底白字、沒選的白底加框，字放大 */
+  .tool-tabs.top{ background:transparent; padding:0; gap:10px; }
+  .tool-tabs.top .tool-tab{ font-size:16px; padding:13px 10px; border-radius:14px; background:var(--surface); border:1.5px solid var(--line, #E8D9D4); color:var(--ink-soft); display:flex; align-items:center; justify-content:center; gap:8px; transition:background .15s, border-color .15s; }
+  .tool-tabs.top .tool-tab:hover{ border-color:var(--accent); color:var(--accent); }
+  .tool-tabs.top .tool-tab.active{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink, #fff); box-shadow:0 6px 16px rgba(70,60,92,.22); }
+  .tool-tabs.top .tool-tab .tt-ic{ font-size:18px; line-height:1; }
   .exam-card .exam-head{ margin-bottom:6px; }
   .exam-summary{ font-size:15px; font-weight:600; color:var(--ink); line-height:1.6; }
   .exam-summary .sub{ display:block; font-size:12.5px; font-weight:400; color:var(--ink-soft); }
@@ -1039,8 +1045,8 @@
   </header>
 
   <div class="tool-tabs top" id="toolTabs" role="tablist" aria-label="選擇工具">
-    <button class="tool-tab active" data-tool="comment">觀察記錄與評語</button>
-    <button class="tool-tab" data-tool="prep">備課小幫手</button>
+    <button class="tool-tab active" data-tool="comment" role="tab"><span class="tt-ic" aria-hidden="true">📝</span>觀察記錄與評語</button>
+    <button class="tool-tab" data-tool="prep" role="tab"><span class="tt-ic" aria-hidden="true">📚</span>備課小幫手</button>
   </div>
 
   <section class="card exam-card">
