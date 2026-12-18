@@ -2204,6 +2204,7 @@ function renderBatchOutput(e){
     card.querySelector("[data-copy]").onclick = ()=>copyText(r.text);
     area.appendChild(card);
   });
+  tellSiteMsg(area, who, true);
 }
 
 // ═══ v2 評語引擎：片段組裝式 ═══════════════════════════════
@@ -4172,6 +4173,7 @@ function renderOutput(){
     card.querySelector("[data-copy]").onclick = ()=>copyText(text);
     area.appendChild(card);
   });
+  tellSiteMsg(area, [{ name:document.getElementById("studentName").value, tags:Array.from(state.selectedTags), note:(document.getElementById("ownNote") || {}).value || "" }], true);
 }
 
 function copyText(text){
@@ -5851,9 +5853,14 @@ function gemSend(students, areaId){
   window.open(geminiUrl(), "_blank", "noopener");
   gemCard(prompts, area, warn, students.length > 1);
   // 英語部網站版：讓網站在這張卡下面加「傳給家長了嗎？記成溝通紀錄」（iee-cloud.js 接；單機版沒人接，不影響）（2026-12-18）
+  tellSiteMsg(area, students, false);
+}
+// draft＝true：自己看草稿、按複製傳給家長的（網站把勾選框放在草稿最下面）
+function tellSiteMsg(area, students, draft){
+  const vis = visibleTagIds();
   try {
-    window.dispatchEvent(new CustomEvent("iee:gem", { detail: { area: area, type: MSG_TYPES[msgType],
-      students: students.map(st=>{ const { good, care } = gemTagLabels(st.tags); return { name: (st.name || "").trim(), good: good, care: care, note: (st.note || "").trim() }; }) } }));
+    window.dispatchEvent(new CustomEvent("iee:gem", { detail: { area: area, draft: draft, type: MSG_TYPES[msgType],
+      students: students.map(st=>{ const { good, care } = gemTagLabels(Array.from(st.tags || []).filter(id=>vis.has(id))); return { name: (st.name || "").trim(), good: good, care: care, note: (st.note || "").trim() }; }) } }));
   } catch(e){ /* 舊瀏覽器 */ }
 }
 
