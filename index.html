@@ -1125,7 +1125,7 @@
         <button type="button" class="mt-btn" data-type="postexam">考後成績</button>
         <button type="button" class="mt-btn" data-type="makeup">補考通知</button>
       </div>
-      <label class="makeup-date" id="makeupDateWrap" hidden><span>補考日期</span><input type="text" id="makeupDate" placeholder="例：1/6（二）Library Time，可留空" maxlength="40"></label>
+      <label class="makeup-date" id="makeupDateWrap" hidden><span>補考日期</span><input type="text" id="makeupDate" placeholder="例：1/6（二）13:30" maxlength="40"></label>
       <div class="msg-type-hint" id="msgTypeHint"></div>
       <div class="msg-type-tip" id="msgTypeTip"></div>
     </div>
@@ -5259,15 +5259,15 @@ function examMessage(type, st){
       ? `目前 ${kid} 在${sm.weak.join("、")}還需要再熟悉一些，這週複習課老師會帶著再練一次題型，也會把常錯的地方整理出來加強。`
       : `${kid} 這個 Level 的學習狀況穩定，這週複習課老師會帶大家熟悉題型，把常錯的概念再加強一次。`);
     if(note) L.push(`老師這陣子也觀察到，${note}。`);
-    L.push(`孩子這週會帶回訂正好的練習卷，麻煩${teacher.parent}看過後簽名，也可以陪他把訂正過的地方再唸一次。`);
+    L.push(`孩子這週會帶回訂正好的練習卷，麻煩${teacher.parent}看過後簽名，也可以陪孩子把訂正過的地方再唸一次。`);
   } else if(type === "postexam"){
     L.push(`這個 Level 的階級考已經考完了，跟您分享 ${kid} 的成績。`);
     if(sm.graded.length) L.push(sm.graded.map(x=>`${x.zh} ${x.g}`).join("、") + "。");
     if(sm.strong.length) L.push(`${kid} 這次在${sm.strong.map(x=>x.zh).join("、")}表現得很好，看得出平常課堂上的練習有累積起來。`);
     if(note) L.push(`老師也觀察到，${note}。`);
     if(sm.fail.length){
-      L.push(`${sm.fail.map(x=>`${x.zh}（${x.g}）`).join("、")}這次還沒有達到及格，需要安排補考。補考是把還不熟的地方重新學好的機會，老師會先帶 ${kid} 把考卷訂正完，也會和他一起訂一個小目標，例如從 B 進步到 A。`);
-      L.push(`在家可以陪他把訂正過的題目再練一次，補考時間確定後老師會再跟您說。`);
+      L.push(`${sm.fail.map(x=>`${x.zh}（${x.g}）`).join("、")}這次還沒有達到及格，需要安排補考。補考是把還不熟的地方重新學好的機會，老師會先帶 ${kid} 把考卷訂正完，也會和孩子一起訂一個小目標，例如從 B 進步到 A。`);
+      L.push(`在家可以陪孩子把訂正過的題目再練一次，補考時間確定後老師會再跟您說。`);
     } else if(sm.graded.length){
       L.push(`五科都及格了，接下來就是新的 Level，請繼續陪 ${kid} 保持現在的學習節奏。`);
     }
@@ -5276,9 +5276,9 @@ function examMessage(type, st){
     const d = makeupDate.trim();
     if(sm.fail.length){
       L.push(`想跟您說明 ${kid} 這次的補考安排：${sm.fail.map(x=>`${x.zh}（${x.g}）`).join("、")}需要補考${d ? `，補考時間是 ${d}` : ""}。`);
-      L.push(`補考前，老師會利用 Library Time 帶 ${kid} 全面複習一次，把考卷上錯的地方弄懂。`);
+      L.push(`補考前，老師會帶 ${kid} 把考卷上錯的地方再弄懂一次。`);
       if(note) L.push(`老師也觀察到，${note}。`);
-      L.push(`也想請${teacher.parent}在家每天陪他花一點時間複習，看看他能不能把訂正過的題目自己說出來、寫出來。補考是重新學習的機會，老師會陪他一起準備。`);
+      L.push(`也想請${teacher.parent}在家每天陪孩子花一點時間複習，看看孩子能不能把訂正過的題目自己說出來、寫出來。補考是重新學習的機會，老師會陪孩子一起準備。`);
     } else {
       L.push(`${kid} 這次沒有需要補考的科目。`);
     }
@@ -5295,16 +5295,16 @@ function gemExamInfo(){
     out.push(`- 這則是：階級考前的提醒`);
     if(d) out.push(`- 階級考日期：${d}`);
     out.push(`- 考前這週在做什麼：複習週會把練習卷（Practice Sheet）批改訂正完，帶回家給家長簽名；老師會帶學生熟悉題型、加強常錯的概念`);
-    out.push(`- 家長可以怎麼陪：看孩子帶回的練習卷並簽名，陪他把訂正過的地方再唸一次`);
+    out.push(`- 家長可以怎麼陪：看孩子帶回的練習卷並簽名，陪孩子把訂正過的地方再唸一次`);
   } else if(msgType === "postexam"){
     out.push(`- 這則是：階級考後的成績說明`);
     out.push(`- 成績級距：A+、A、A−、B+ 為及格；B、B− 需要補考`);
     out.push(`- 考後的安排：考後第一週在班上訂正考卷；第二週帶回 Report Card（成績單）和考卷，請家長看過後簽名，再讓孩子帶回英語班級`);
-    out.push(`- 補考：在 2.5 週內完成；補考前會用 Library Time 全面複習，也請家長在家陪著複習`);
+    out.push(`- 補考：在 2.5 週內完成；補考前老師會帶孩子把考卷上錯的地方弄懂，也請家長在家陪著複習`);
   } else if(msgType === "makeup"){
     out.push(`- 這則是：補考通知`);
     out.push(`- 補考日期：${makeupDate.trim() || "（老師沒有填，不要寫日期）"}`);
-    out.push(`- 補考前的加強：① Library Time 全面複習（老師和館長合作）② 家中複習計畫（家長每天陪孩子複習訂正過的題目）`);
+    out.push(`- 補考前的加強：① 老師帶孩子把考卷上錯的地方弄懂 ② 家中複習計畫（家長每天花一點時間，陪孩子把訂正過的題目說出來、寫出來）`);
   }
   return out;
 }
@@ -5321,8 +5321,8 @@ function gemExamLines(st){
 }
 const GEM_TYPE_RULES = {
   preexam:"這則是考前提醒：目的是提前讓家長知道孩子哪裡要再加強、在家可以怎麼陪複習；語氣是提醒和邀請合作，不是警告。不要寫成績、不要預測會不會及格。",
-  postexam:"這則是考後成績說明：成績只寫評等（A+、A…），不要換算成分數。先說表現好的科目和具體原因，再說需要補考的科目；需要補考時，說明補考是重新學習、重新檢視的機會，不是失敗，老師會怎麼協助（訂正考卷、Library Time 全面複習），家長在家怎麼配合，並幫孩子訂一個小目標（例如從 B 進步到 A）。全部及格就不要提補考。最後提醒考後第二週會帶回 Report Card 和考卷，請家長簽名。",
-  makeup:"這則是補考通知：說清楚哪幾科要補考（評等 B 或 B−）、補考日期（有給才寫）、補考前老師會怎麼加強、家長在家可以怎麼陪。語氣溫和、正向，不要讓家長或孩子覺得失敗了；可以提到補考是重新學習的機會。",
+  postexam:"這則是考後成績說明：成績只寫評等（A+、A…），不要換算成分數。先說表現好的科目和具體原因，再說需要補考的科目；需要補考時，說明補考是重新學習、重新檢視的機會，不是失敗，老師會怎麼協助（帶孩子訂正考卷、把錯的地方弄懂；不要寫「全面複習」，也不要提 Library Time 或館長），家長在家怎麼配合，並幫孩子訂一個小目標（例如從 B 進步到 A）。全部及格就不要提補考。最後提醒考後第二週會帶回 Report Card 和考卷，請家長簽名。",
+  makeup:"這則是補考通知：說清楚哪幾科要補考（評等 B 或 B−）、補考日期（有給才寫）、補考前老師會怎麼加強、家長在家可以怎麼陪。不要寫「全面複習」，也不要提 Library Time 或館長。語氣溫和、正向，不要讓家長或孩子覺得失敗了；可以提到補考是重新學習的機會。",
 };
 
 function gemSend(students, areaId){
